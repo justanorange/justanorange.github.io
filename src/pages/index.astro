@@ -1,0 +1,129 @@
+---
+import SystemLayout from '../layouts/SystemLayout.astro';
+import { BOOT_MAC_SVG, DESKTOP_ITEMS, ICON_SVGS, MENU_ICONS } from '../data/pages';
+---
+
+<SystemLayout>
+  <div class="desktop-stage" id="desktop-stage">
+    <header class="menubar" id="menubar" role="menubar" aria-label="System 7 menu bar">
+      <div class="menubar-left">
+        <div class="menu-wrap" data-menu="apple">
+          <button
+            type="button"
+            class="menu-trigger menu-trigger-icon"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-label="System menu"
+            set:html={MENU_ICONS.orange}
+          />
+          <div class="menu-dropdown" role="menu" hidden>
+            <button type="button" class="menu-item" role="menuitem" data-action="open-page" data-page="about">About Me</button>
+            <hr class="menu-sep" />
+            <button type="button" class="menu-item" role="menuitem" data-action="calculator">Calculator</button>
+            <button type="button" class="menu-item" role="menuitem" data-action="display">Display</button>
+            <button type="button" class="menu-item" role="menuitem" data-action="browser">MacWeb</button>
+          </div>
+        </div>
+
+        <div class="menu-wrap" data-menu="file">
+          <button type="button" class="menu-trigger" aria-haspopup="true" aria-expanded="false">File</button>
+          <div class="menu-dropdown" role="menu" hidden>
+            <button type="button" class="menu-item" role="menuitem" data-action="open-selected">
+              <span>Open</span>
+              <span class="menu-item-kbd">Return</span>
+            </button>
+            <button type="button" class="menu-item" role="menuitem" data-action="preview-active">
+              <span>Preview in MacWeb</span>
+            </button>
+            <hr class="menu-sep" />
+            <button type="button" class="menu-item" role="menuitem" data-action="close-window">
+              <span>Close Window</span>
+              <span class="menu-item-kbd">Esc</span>
+            </button>
+            <button type="button" class="menu-item" role="menuitem" data-action="close-all">Close All</button>
+          </div>
+        </div>
+
+        <div class="menu-wrap" data-menu="projects">
+          <button type="button" class="menu-trigger" aria-haspopup="true" aria-expanded="false">Projects</button>
+          <div class="menu-dropdown" role="menu" hidden>
+            <button type="button" class="menu-item" role="menuitem" data-action="open-page" data-page="kranz">Kranz</button>
+            <button type="button" class="menu-item" role="menuitem" data-action="open-page" data-page="floven">Floven</button>
+            <button type="button" class="menu-item" role="menuitem" data-action="open-page" data-page="raylay">Raylay</button>
+            <button type="button" class="menu-item" role="menuitem" data-action="open-page" data-page="rmp">RMP</button>
+            <hr class="menu-sep" />
+            <button type="button" class="menu-item" role="menuitem" data-action="browser">Browse Live Sites</button>
+          </div>
+        </div>
+
+        <div class="menu-wrap menu-hide-mobile" data-menu="view">
+          <button type="button" class="menu-trigger" aria-haspopup="true" aria-expanded="false">View</button>
+          <div class="menu-dropdown" role="menu" hidden>
+            <button type="button" class="menu-item" role="menuitem" data-action="clean-up">Clean Up Desktop</button>
+            <button type="button" class="menu-item" role="menuitem" data-action="tile-windows">Tile Open Windows</button>
+          </div>
+        </div>
+
+        <div class="menu-wrap menu-hide-mobile" data-menu="special">
+          <button type="button" class="menu-trigger" aria-haspopup="true" aria-expanded="false">Special</button>
+          <div class="menu-dropdown" role="menu" hidden>
+            <button type="button" class="menu-item" role="menuitem" data-action="screensaver">Screen Saver</button>
+            <button type="button" class="menu-item" role="menuitem" data-action="empty-trash">Empty Trash...</button>
+            <hr class="menu-sep" />
+            <button type="button" class="menu-item" role="menuitem" data-action="restart">Restart</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="menubar-right">
+        <button type="button" class="menu-trigger menu-clock" id="menu-clock" title="Click to show date">12:00 PM</button>
+        <span class="menubar-divider menu-hide-mobile" aria-hidden="true"></span>
+        <div class="menu-wrap menu-hide-mobile" data-menu="appmenu">
+          <button
+            type="button"
+            class="menu-trigger menu-trigger-icon"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-label="Open windows"
+            set:html={MENU_ICONS.appSwitcher}
+          />
+          <div class="menu-dropdown menu-dropdown--right" id="appmenu-dropdown" role="menu" hidden></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="desktop-icons" id="desktop-icons" aria-label="Desktop icons">
+      {DESKTOP_ITEMS.map((item) => (
+        <button
+          type="button"
+          class="desktop-icon"
+          data-icon-id={item.id}
+          aria-label={item.label}
+        >
+          <span class="desktop-icon-art" aria-hidden="true" set:html={ICON_SVGS[item.id]} />
+          <span class="desktop-icon-label">{item.label}</span>
+        </button>
+      ))}
+    </main>
+
+    <div class="windows-layer" id="windows-layer" aria-live="polite"></div>
+
+    <div class="boot-splash is-phase-mac" id="boot-splash" role="status" aria-label="Starting desktop">
+      <div class="boot-happy-mac" aria-hidden="true" set:html={BOOT_MAC_SVG} />
+      <div class="boot-card">
+        <span class="boot-card-icon" aria-hidden="true" set:html={BOOT_MAC_SVG} />
+        <span class="boot-card-title">Hello.</span>
+        <div class="boot-progress" aria-hidden="true">
+          <div class="boot-progress-fill" id="boot-progress-fill"></div>
+        </div>
+      </div>
+      <div class="boot-extensions" id="boot-extensions" aria-hidden="true">
+        {(['kranz', 'floven', 'raylay', 'rmp', 'display', 'browser', 'screensaver'] as const).map((id) => (
+          <span class="boot-ext-icon" data-boot-ext={id} set:html={ICON_SVGS[id]} />
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <script src="../scripts/desktop.ts"></script>
+</SystemLayout>
