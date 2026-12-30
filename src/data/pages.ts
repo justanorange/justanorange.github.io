@@ -256,7 +256,7 @@ export const DEFAULT_PALETTE: PalettePreset = PALETTE_PRESETS[0];
 
 export const MENU_ICONS = {
   // Stylized monochrome System 7 orange with leaf (personal mark for justanorange)
-  orange: `<svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">
+  orange: `<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
     <defs>
       <mask id="s7-orange-mask">
         <rect width="16" height="16" fill="#fff"/>
@@ -270,7 +270,7 @@ export const MENU_ICONS = {
     <path d="M6.6 3.2 C7.2 3.7 7.6 4.4 7.8 5.3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/>
     <ellipse cx="8" cy="10.1" rx="5.7" ry="4.8" mask="url(#s7-orange-mask)"/>
   </svg>`,
-  appSwitcher: `<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="miter" aria-hidden="true">
+  appSwitcher: `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="miter" aria-hidden="true">
     <rect x="2.5" y="1.5" width="11" height="10"/>
     <rect x="4.5" y="3.5" width="7" height="4.8"/>
     <line x1="9" y1="9.8" x2="11.5" y2="9.8"/>

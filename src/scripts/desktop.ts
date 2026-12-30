@@ -459,8 +459,8 @@ function syncHash(push = false): void {
 
 // ---- Custom System 7 Scrollbar --------------------------------------------
 
-const ARROW_UP_SVG = `<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><polygon points="6,2.2 10.2,8.5 1.8,8.5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="miter"/></svg>`;
-const ARROW_DOWN_SVG = `<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><polygon points="1.8,3.5 10.2,3.5 6,9.8" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="miter"/></svg>`;
+const ARROW_UP_SVG = `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><polygon points="6,2.2 10.2,8.5 1.8,8.5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="miter"/></svg>`;
+const ARROW_DOWN_SVG = `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><polygon points="1.8,3.5 10.2,3.5 6,9.8" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="miter"/></svg>`;
 
 function createScrollbar(viewport: HTMLElement): {
   scrollbarEl: HTMLElement;

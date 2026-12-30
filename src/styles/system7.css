@@ -2624,8 +2624,8 @@ body::after {
 }
 
 .boot-card-icon svg {
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   display: block;
 }
 
@@ -2855,5 +2855,9 @@ body::after {
 
   .s7-window-meta::after {
     bottom: 2px;
+  }
+
+  .boot-card::before {
+    inset: 4px;
   }
 }
