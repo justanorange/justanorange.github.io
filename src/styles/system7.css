@@ -139,13 +139,6 @@ body::after {
   gap: 0;
 }
 
-.menubar-divider {
-  width: 1px;
-  height: 16px;
-  background: color-mix(in srgb, var(--ink) 35%, transparent);
-  margin: 0 2px;
-}
-
 .menu-wrap {
   position: relative;
   height: 100%;

@@ -326,12 +326,12 @@ export const ICON_SVGS: Record<DesktopItem['id'], string> = {
     <path d="M10.5 9.5 H28.5 L24.5 15 H16.5 V17.8 H24.5 L21 23 H16.5 V29 H10.5 Z" fill="var(--ink)"/>
   </svg>`,
 
-  // Raylay: real bold geometric 'R' monogram with balanced diagonal leg on System 7 tile
+  // Raylay: original geometric 'R' monogram with signature diagonal top-cut into the counter
   raylay: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
     <rect x="4" y="4" width="30" height="30" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.8"/>
     <line x1="5.5" y1="35.5" x2="35.5" y2="35.5" stroke="var(--ink)" stroke-width="1.8"/>
     <line x1="35.5" y1="5.5" x2="35.5" y2="36.4" stroke="var(--ink)" stroke-width="1.8"/>
-    <path d="M10.2 9.5 H22.2 C26.2 9.5 28.4 11.7 28.4 15.3 C28.4 18.2 26.8 20.1 24.4 20.8 L29.2 29 H22.2 L17.6 21.6 H15.8 V29 H10.2 Z M15.8 14.0 V17.4 H21.2 C22.5 17.4 23.2 16.7 23.2 15.7 C23.2 14.6 22.5 14.0 21.2 14.0 Z" fill="var(--ink)" fill-rule="evenodd"/>
+    <path transform="translate(7.5 7) scale(0.375)" d="M6 60V4H11.66667L19 15V33H35A9 9 0 0 0 35 15H26.5L19.16667 4H35A20 20 0 0 1 44.30307 41.7046L56.5 60H41.5L30.83333 44H19V60Z" fill="var(--ink)"/>
   </svg>`,
 
   // RMP: real classic terminal window logo with close box, prompt chevron & cursor bar
