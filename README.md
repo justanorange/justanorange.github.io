@@ -36,7 +36,7 @@ Every sound is synthesized in real time via Web Audio API with zero audio files 
   - Every physical key (`KeyboardEvent.code`) gets a deterministic acoustic fingerprint via an `FNV-1a` seeded PRNG so each key keeps its own unique pitch, damping, and subtle level across visits and keyboard layouts.
   - Five physical keycap classes — `letter`, `control`, `shift`, `enter`, and `space` — model keycap size and stabilizer mechanics: wide keys add hollow cavity resonance and stabilizer wire shimmer, while `Space` adds a deeper body and staggered two-end return on key release.
   - Each press synthesizes 12–48 inharmonic resonance modes with fresh randomized phases and micro-jitter, so pressing the same key repeatedly sounds like the same physical key without ever sounding like a cloned sample.
-  - Separate `keydown` and `keyup` strokes with dynamic headroom mixing (`mixKeys`) when multiple keys overlap.
+  - Separate `keydown` and `keyup` strokes with dynamic headroom mixing (`mixKeys`) when multiple keys overlap, plus subtle stereo panning (`±0.40`) mapped to each key's physical horizontal position centered between the left and right home hands (`G/H`, `T/Y`, `B/N`, `Space`).
 - **Vintage 3-button mouse synthesizer:**
   - Distinct acoustic profiles for **left**, **wheel (middle)**, and **right** buttons with subtle stereo panning, individual travel/shell/snap/rebound/friction weights, and a short procedurally generated stereo desk-reflection impulse (`ConvolverNode` + low-pass filter).
   - Separate `pointerdown` (press) and `pointerup` (lighter spring-back) strokes, including simultaneous multi-button transitions.
