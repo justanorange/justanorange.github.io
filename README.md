@@ -1,33 +1,48 @@
-# Vladimir Lobas — Macintosh System 7.5 Portfolio
+# Vladimir Lobas — Classic Macintosh Portfolio
 
-Personal portfolio built with **Astro**, vanilla **TypeScript**, and **CSS**, styled after **Macintosh System 7.5** (~37 kB gzipped client bundle, zero UI frameworks, zero external audio files).
+Personal portfolio built with **Astro**, vanilla **TypeScript**, and **CSS**, inspired by the **1984 Macintosh (System 1)** 1-bit visual aesthetic enhanced with classic **System 6–7.5** desktop ergonomics (~37 kB gzipped client bundle, zero UI frameworks, zero external audio files).
 
 Live at [justanorange.github.io](https://justanorange.github.io).
+
+---
+
+## Design Philosophy & Why This Hybrid
+
+Early Macintosh versions evolved from strict 1-bit black-and-white graphics (**System 1**, 1984) toward 8-bit color and shaded 3D chrome (**System 7.5**, 1994). Because this portfolio is built around a **strict 2-tone palette** (`--surface` + `--ink`) that can be freely recolored or switched to dark mode at any time, it intentionally combines:
+
+- **1984 System 1 visual DNA:** pure 1-bit monochrome graphics with zero gray halftones, 6-stripe active titlebars (blank when inactive), edge-to-edge 1-bit alternating-pixel menu separators, 4 rounded Macintosh screen corners, `ChicagoFLF` UI typography (preloaded with `font-display: block` to prevent fallback flashes), and the original 18-key Calculator Desk Accessory.
+- **System 6–7.5 desktop ergonomics:** standalone Control Panels (`Display`, `Sound`), live menubar clock (click to toggle date), **WindowShade** (double-click any titlebar to collapse it), Zoom box, contextual menus, and an embedded **MacWeb** browser.
+
+### Icon Provenance & Choices
+Every desktop and system icon is drawn as a **clean 1-bit (2-tone) geometric SVG vector** (`--surface` + `--ink`, zero gray halftones) so the entire set shares one crisp line weight and adapts cleanly to every color preset and dark theme:
+- **Classic 1984–1988 silhouettes** distilled into minimal 1-bit vectors: **Happy Mac** (1984 compact Macintosh with rounded CRT, Susan Kare L-nose, and floppy slot), **Trash** (1984 straight-walled Susan Kare Trash Can with 4 vertical ribs), and **Sound** (System 6 Control Panel speaker with radiating waves).
+- **Crafted 1-bit icons** in the same minimal grammar for concepts that didn't exist in 1984: **Display** (1-bit CRT monitor), **Screen Saver** (*After Dark* starry night tile), **MacWeb** (1-bit spiderweb globe), **About Me** (1-bit profile card), **photo.jpg** (1-bit dog-eared PICT document), and the 16×16 **Mini Happy Mac** window-switcher icon in the menu bar.
+- **Project logos:** pure 2-tone adaptations of **Kranz**, **Floven**, **Raylay** (preserving the original diagonal top-cut into the `R` counter, including in the LCD Screen Saver bitmap), and **RMP**, ensuring clean `--surface ↔ --ink` hover inversion inside MacWeb cards.
 
 ---
 
 ## Features & Engineering Details
 
 ### Desktop & Window Manager
-- **Authentic System 7.5 chrome:** fixed menu bar with blinking menu items, classic 6-stripe active titlebars (blank when inactive), Close/Zoom boxes aligned flush with the stripes, Finder double-ruled info bars, and 4 rounded Macintosh screen corners.
-- **Window lifecycle:** `ZoomRects` open/close animations, dragging, corner grow-box resizing, **WindowShade** (double-click any titlebar to collapse it into a strip), custom dithered System 7 scrollbars with hold-to-scroll arrows, and right-click contextual menus on desktop, icons, titlebars, and Trash.
+- **Classic Macintosh chrome:** fixed menu bar with blinking menu items, symmetric 6-stripe active titlebars (`2px` outer/inner button spacing, `4px` top/bottom margin), Close/Zoom boxes aligned flush with the stripes, Finder double-ruled info bars, and 4 rounded screen corners.
+- **Window lifecycle:** `ZoomRects` open/close animations, dragging, corner grow-box resizing, **WindowShade** (double-click any titlebar), custom dithered scrollbars with hold-to-scroll arrows, and right-click contextual menus on desktop, icons, titlebars, and Trash.
 - **Keyboard & accessibility:** arrow-key navigation (`↑ ↓ ← →`) across desktop icons by screen coordinates, `Enter`/`Space` to open, `Esc` to close active windows/menus/alerts, focus handling, and `prefers-reduced-motion` support.
 - **Deep linking & Full Screen:** URL hash routing (`#about`, `#kranz`, `#browser/floven`, `#sound`, etc.) and Fullscreen API toggle in `View` and the `🍊` system menu (visible on mobile browsers that support it).
-- **Boot sequence & Easter eggs:** Happy Mac → System 7.5 startup card with marching extension icons (click or press any key to skip), interactive Trash with un-openable legacy files and classic stop alerts.
+- **Boot sequence & Easter eggs:** 1984 Happy Mac → `Hello.` startup card with marching extension icons (click or press any key to skip), interactive Trash with un-openable legacy files and classic stop alerts.
 
 ### Procedural Sound Engine (Web Audio API)
 Every sound is synthesized in real time via Web Audio API with zero audio files (`src/scripts/sound.ts`):
 - **Per-key mechanical keyboard synthesizer:**
-  - Every physical key (`KeyboardEvent.code`) gets a deterministic acoustic fingerprint via an `FNV-1a` seeded PRNG so each key keeps its own pitch, damping, and subtle level across visits and keyboard layouts.
-  - Five physical keycap classes — `letter`, `control`, `shift`, `enter`, and `space` — model size and stabilizer mechanics: wide keys add hollow cavity resonance and stabilizer wire shimmer, while `Space` adds a deeper body and staggered two-end return on key release.
-  - Each press synthesizes 12–48 inharmonic resonance modes with fresh randomized phases and micro-jitter, so repeated presses of the same key never sound like cloned samples.
+  - Every physical key (`KeyboardEvent.code`) gets a deterministic acoustic fingerprint via an `FNV-1a` seeded PRNG so each key keeps its own unique pitch, damping, and subtle level across visits and keyboard layouts.
+  - Five physical keycap classes — `letter`, `control`, `shift`, `enter`, and `space` — model keycap size and stabilizer mechanics: wide keys add hollow cavity resonance and stabilizer wire shimmer, while `Space` adds a deeper body and staggered two-end return on key release.
+  - Each press synthesizes 12–48 inharmonic resonance modes with fresh randomized phases and micro-jitter, so pressing the same key repeatedly sounds like the same physical key without ever sounding like a cloned sample.
   - Separate `keydown` and `keyup` strokes with dynamic headroom mixing (`mixKeys`) when multiple keys overlap.
 - **Vintage 3-button mouse synthesizer:**
   - Distinct acoustic profiles for **left**, **wheel (middle)**, and **right** buttons with subtle stereo panning, individual travel/shell/snap/rebound/friction weights, and a short procedurally generated stereo desk-reflection impulse (`ConvolverNode` + low-pass filter).
   - Separate `pointerdown` (press) and `pointerup` (lighter spring-back) strokes, including simultaneous multi-button transitions.
   - Four damping levels (`Off`, `Soft`, `Medium`, `Loud`), where lower levels simulate a felt pad cushioning the impact and softening the rebound.
-- **System 7 Sound Control Panel & menubar indicator (`src/scripts/sound-panel.ts`):**
-  - Classic System 7 layout: vertical `Speaker Volume` scale (`0..7`, where `0` is Mute, default `4/7`), `Keyboard sounds` checkbox, `Mouse clicks` slider (`Off / Soft / Medium / Loud`, default `Medium`), and `Defaults` / `OK` buttons.
+- **Sound Control Panel & menubar indicator (`src/scripts/sound-panel.ts`):**
+  - Classic vertical `Speaker Volume` scale (`0..7`, where `0` is Mute, default `4/7`), `Keyboard sounds` checkbox, `Mouse clicks` slider (`Off / Soft / Medium / Loud`, default `Medium`), and `Defaults` / `OK` buttons.
   - Context-aware preview: adjusting a slider with the mouse previews only the mouse click; adjusting with arrow keys plays only the actual pressed key at the new volume on press and releases on `keyup`.
   - Live 1-bit speaker icon in the menu bar next to the clock reflects on/off state and opens/closes the Sound Control Panel; also accessible from the `Sound` desktop icon and `🍊 → Sound`.
 
@@ -40,8 +55,8 @@ Every sound is synthesized in real time via Web Audio API with zero audio files 
   - Touch: horizontal swipe cycles palettes, tap returns to the desktop.
 
 ### Built-in Apps & Control Panels
-- **MacWeb 1.1 (`#browser`):** embedded browser with history stack, URL bar, project bookmarks, live iframe previews, automatic live GitHub `README.md` Markdown/GFM table renderer for non-embeddable repos, barber-pole loading indicator, System 7 scrollbars, and a compact single-row mobile toolbar.
-- **Display Control Panel (`#display`):** Light/Dark mode, 8 presets, `localStorage` persistence, and a custom **System 7 Color Picker** (`src/scripts/color-picker.ts`) with a `<canvas>` Color Wheel, Brightness slider, editable HEX/RGB readout, and the classic 16-color QuickDraw swatch table.
+- **MacWeb 1.1 (`#browser`):** embedded browser with history stack, URL bar, project bookmarks, live iframe previews, automatic live GitHub `README.md` Markdown/GFM table renderer for non-embeddable repos, barber-pole loading indicator, classic dithered scrollbars, and a compact single-row mobile toolbar.
+- **Display Control Panel (`#display`):** Light/Dark mode, 8 presets, `localStorage` persistence, and a custom **Color Picker** (`src/scripts/color-picker.ts`) with a `<canvas>` Color Wheel, Brightness slider, editable HEX/RGB readout, and the classic 16-color QuickDraw swatch table.
 - **1-bit Atkinson Dithering (`src/scripts/dither.ts`):** real 1984 Bill Atkinson error-diffusion dithering for the `About Me` portrait and the resizable `photo.jpg` Preview window (`Mono` / `Color` toggle), automatically adapting to light and dark themes without inverting faces.
 - **Calculator Desk Accessory (`#calculator`):** classic 18-key `rDocProc` rounded Macintosh calculator with full keyboard input, copy (`Cmd/Ctrl+C`), and 95ms key inversion flash (`src/scripts/calculator.ts`).
 
@@ -55,19 +70,19 @@ Every sound is synthesized in real time via Web Audio API with zero audio files 
 
 ```text
 src/
-├── data/pages.ts           # Portfolio content, presets, bookmarks, System 7 SVG icons
+├── data/pages.ts           # Portfolio content, presets, bookmarks, 1-bit SVG icons
 ├── layouts/SystemLayout.astro
 ├── pages/index.astro       # Menu bar, desktop icons, windows layer, boot splash
 ├── scripts/
 │   ├── desktop.ts          # Window manager, menus, MacWeb, Display, Trash, routing
 │   ├── sound.ts            # Procedural keyboard & 3-button mouse Web Audio synthesizer
-│   ├── sound-panel.ts      # System 7 Sound Control Panel UI
+│   ├── sound-panel.ts      # Classic Sound Control Panel UI
 │   ├── screensaver.ts      # Isometric macro LCD Screen Saver
 │   ├── chicago-font.ts     # Authentic Chicago-12 bitmap font glyphs
-│   ├── color-picker.ts     # System 7 Color Wheel + QuickDraw 16-color picker
-│   ├── calculator.ts       # Classic Macintosh Calculator Desk Accessory
+│   ├── color-picker.ts     # Classic Color Wheel + QuickDraw 16-color picker
+│   ├── calculator.ts       # 1984 Macintosh Calculator Desk Accessory
 │   └── dither.ts           # Bill Atkinson 1-bit error-diffusion dithering
-└── styles/system7.css      # System 7.5 theme, responsive mobile/landscape, fractional DPI
+└── styles/system.css       # Classic Macintosh theme, responsive layout, fractional DPI
 ```
 
 ---
