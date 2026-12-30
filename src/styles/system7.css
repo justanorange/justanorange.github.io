@@ -240,23 +240,26 @@ body::after {
 }
 
 .menu-item--checkable {
+  position: relative;
   justify-content: flex-start;
-  gap: 8px;
-  padding-left: 10px;
+  padding-left: 22px;
 }
 
 .menu-item-check {
-  width: 12px;
-  height: 12px;
-  flex: 0 0 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  position: absolute;
+  left: 6px;
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  display: block;
+}
+
+.menu-item-check svg {
+  display: block;
 }
 
 .menu-item-kbd {
   font-size: 12px;
-  opacity: 0.72;
 }
 
 .menu-item:hover:not(:disabled),
@@ -264,30 +267,6 @@ body::after {
   background: var(--ink);
   color: var(--surface);
   outline: none;
-}
-
-.menu-item--checkable {
-  justify-content: flex-start;
-  gap: 8px;
-  padding-left: 10px;
-}
-
-.menu-item:hover:not(:disabled) .menu-item-kbd,
-.menu-item:focus-visible:not(:disabled) .menu-item-kbd {
-  opacity: 1;
-}
-
-.menu-item-check {
-  width: 12px;
-  height: 12px;
-  flex: 0 0 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.menu-item-kbd {
-  opacity: 1;
 }
 
 .menu-item:disabled {
@@ -2291,6 +2270,223 @@ body::after {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface) 75%, transparent);
 }
 
+/* System 7 Sound control panel (matched to site-wide System 7 window scale) */
+.s7-window.s7-window--sound {
+  min-width: 0;
+  min-height: 0;
+}
+
+.s7-sound-panel {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  grid-template-rows: 58px 94px 56px;
+  font-family: var(--ui-font);
+  --dots: conic-gradient(var(--ink) 25%, var(--surface) 0 50%, var(--ink) 0 75%, var(--surface) 0);
+}
+
+.s7-window.is-shaded .s7-sound-panel {
+  display: none;
+}
+
+.sound-caption {
+  display: block;
+  font-family: var(--ui-font);
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+
+.sound-volume {
+  position: relative;
+  grid-row: 1 / -1;
+  border-right: 2px solid var(--ink);
+  padding-top: 7px;
+  text-align: center;
+}
+
+.sound-volume-scale {
+  position: absolute;
+  left: 14px;
+  top: 46px;
+  width: 22px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sound-tick {
+  position: relative;
+  height: 18px;
+  line-height: 18px;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sound-tick::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 8px;
+  width: 6px;
+  height: 1px;
+  background: var(--ink);
+}
+
+.sound-options {
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+}
+
+.sound-check {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 13.5px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.sound-check input {
+  appearance: none;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  cursor: inherit;
+  background: var(--surface);
+}
+
+.sound-check input:checked {
+  background-image:
+    linear-gradient(45deg, transparent 44%, var(--ink) 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, var(--ink) 44% 56%, transparent 56%);
+}
+
+.sound-check:active input {
+  outline: 1px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.sound-mouse {
+  position: relative;
+  padding-top: 8px;
+  text-align: center;
+  border-top: 2px solid var(--ink);
+}
+
+.sound-stops {
+  display: grid;
+  grid-template-columns: repeat(4, 60px);
+  justify-content: center;
+  margin-top: 38px;
+}
+
+.sound-stop {
+  font-size: 11.5px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.sound-volume::before,
+.sound-mouse::before {
+  content: '';
+  position: absolute;
+  border: 1px solid var(--ink);
+  border-radius: 7px;
+  background: var(--dots) 0 0 / 2px 2px;
+}
+
+.sound-volume::before {
+  left: 42px;
+  top: 44px;
+  width: 14px;
+  height: 148px;
+}
+
+.sound-mouse::before {
+  left: 24px;
+  top: 34px;
+  width: 210px;
+  height: 14px;
+}
+
+.s7-sound-panel input[type="range"] {
+  position: absolute;
+  appearance: none;
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.sound-volume input {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  left: 36px;
+  top: 48px;
+  width: 26px;
+  height: 140px;
+  --thumb-width: 26px;
+  --thumb-height: 13px;
+}
+
+.sound-mouse input {
+  left: 24px;
+  top: 28px;
+  width: 210px;
+  height: 26px;
+  --thumb-width: 13px;
+  --thumb-height: 26px;
+}
+
+.s7-sound-panel input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb-width);
+  height: var(--thumb-height);
+  opacity: 0;
+}
+
+.s7-sound-panel input::-moz-range-thumb {
+  border: 0;
+  width: var(--thumb-width);
+  height: var(--thumb-height);
+  opacity: 0;
+}
+
+.sound-thumb {
+  position: absolute;
+  pointer-events: none;
+  display: block;
+}
+
+.sound-volume .sound-thumb {
+  left: 36px;
+  top: calc(174px - var(--step) * 18px);
+}
+
+.sound-mouse .sound-thumb {
+  left: calc(25px + var(--step) * 60px);
+  top: 34px;
+  transform: rotate(90deg);
+}
+
+.sound-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px 2px 16px;
+}
+
+.sound-actions .s7-btn {
+  min-width: 72px;
+  padding: 3px 14px;
+  font-size: 13.5px;
+}
+
 /* ---- Display Control Panel contents ------------------------------------ */
 
 .display-label {
@@ -2796,7 +2992,7 @@ body::after {
     display: none;
   }
 
-  .s7-window:not(.s7-window--calculator) {
+  .s7-window:not(.s7-window--calculator):not(.s7-window--sound) {
     min-width: calc(100vw - 16px);
     max-height: calc(100dvh - var(--menubar-h) - 16px);
   }

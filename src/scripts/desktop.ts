@@ -3,6 +3,7 @@ import {
   DEFAULT_PALETTE,
   DESKTOP_ITEMS,
   ICON_SVGS,
+  MENU_ICONS,
   PAGES,
   PALETTE_PRESETS,
   type PageId,
@@ -11,6 +12,8 @@ import { createScreensaver } from './screensaver';
 import { renderAtkinsonPortrait } from './dither';
 import { buildCalculatorContent, type CalculatorController } from './calculator';
 import { createRetroColorPicker, type RetroColorPickerController } from './color-picker';
+import { installInputSounds, isSoundEnabled, onSoundChange, resetInputSounds } from './sound';
+import { buildSoundPanel, syncSoundPanel } from './sound-panel';
 
 type PaletteState = { id: string; desktop: string; surface: string; ink: string };
 type Rect = { left: number; top: number; width: number; height: number };
@@ -44,13 +47,14 @@ const MENUBAR_H = 28;
 const BOOT_HAPPY_MAC_MS = 230;
 const BOOT_EXT_STEP_MS = 135;
 const BOOT_MS = 1520;
-const VALID_IDS = new Set<string>([...DESKTOP_ITEMS.map((i) => i.id), 'calculator']);
+const VALID_IDS = new Set<string>([...DESKTOP_ITEMS.map((i) => i.id), 'calculator', 'sound']);
 const NON_EMBEDDABLE_HOSTS = ['github.com', 'www.npmjs.com', 'npmjs.com', 'linkedin.com', 'www.linkedin.com'];
 
 const stage = document.getElementById('desktop-stage')!;
 const iconsLayer = document.getElementById('desktop-icons')!;
 const windowsLayer = document.getElementById('windows-layer')!;
 const bootSplash = document.getElementById('boot-splash')!;
+const soundBtn = document.getElementById('menu-sound') as HTMLButtonElement | null;
 const clockEl = document.getElementById('menu-clock')!;
 const appMenuDropdown = document.getElementById('appmenu-dropdown')!;
 
@@ -147,6 +151,7 @@ function windowTitle(id: PageId): string {
   if (id === 'screensaver') return 'Screen Saver';
   if (id === 'photo') return 'photo.jpg';
   if (id === 'calculator') return 'Calculator';
+  if (id === 'sound') return 'Sound';
   return PAGES[id].title;
 }
 
@@ -190,7 +195,11 @@ function iconOriginRect(id: PageId): Rect {
     const r = el.getBoundingClientRect();
     return { left: r.left + 20, top: r.top + 8, width: 48, height: 48 };
   }
-  if (id === 'calculator') {
+  if (id === 'sound' && soundBtn) {
+    const r = soundBtn.getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  }
+  if (id === 'calculator' || id === 'sound') {
     const appleBtn = document.querySelector<HTMLElement>('[data-menu="apple"] .menu-trigger');
     if (appleBtn) {
       const r = appleBtn.getBoundingClientRect();
@@ -382,7 +391,7 @@ function layoutIcons(): void {
 
   if (vw >= 640 && vh >= rowH * 5 + padTop) {
     // Left group: system apps
-    const systemIds: PageId[] = ['display', 'browser', 'screensaver'];
+    const systemIds: PageId[] = ['display', 'sound', 'browser', 'screensaver'];
     systemIds.forEach((id, i) => positionIcon(id, padEdge, padTop + i * rowH));
 
     // Right group: about me + projects (2 neat columns) + Trash bottom-right
@@ -811,7 +820,9 @@ const NAV_FWD_SVG = `<svg viewBox="0 0 12 12" width="12" height="12" fill="curre
 const NAV_HOME_SVG = `<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="miter" aria-hidden="true"><path d="M1.5 6.2 L6 2 L10.5 6.2"/><path d="M3 5.4 V10 H9 V5.4"/></svg>`;
 const NAV_RELOAD_SVG = `<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M9.4 6A3.4 3.4 0 1 1 8.3 3.5"/><polygon points="9.8,1.5 9.8,4.6 6.7,4.6" fill="currentColor" stroke="none"/></svg>`;
 const EXT_ARROW_SVG = `<svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M2.5 7.5 L7.5 2.5 M4 2.5 H7.5 V6"/></svg>`;
-const CHECK_SVG = `<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><polyline points="1.5,5.2 4,7.8 8.5,2.2"/></svg>`;
+const CHECK_SVG = `<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+  <path d="M0 4h2v1h1v1h1V4h1V3h1V2h1V1h1V0h2v1H9v1H8v1H7v2H6v2H5v2H3V8H2V7H1V6H0z"/>
+</svg>`;
 
 function buildBrowserContent(initialUrl?: string): { root: HTMLElement; controller: BrowserController } {
   const root = document.createElement('div');
@@ -1453,7 +1464,7 @@ function buildTrashBody(): HTMLElement {
 }
 
 function buildPageBody(
-  id: Exclude<PageId, 'browser' | 'screensaver' | 'photo' | 'calculator'>,
+  id: keyof typeof PAGES | 'display',
   onColorPicker?: (ctrl: RetroColorPickerController) => void,
 ): HTMLElement {
   if (id === 'trash') return buildTrashBody();
@@ -1672,6 +1683,60 @@ function buildPageBody(
   return body;
 }
 
+function navigateDesktopIcons(dir: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+  const entries = Array.from(iconEls.entries()).map(([id, el]) => {
+    const r = el.getBoundingClientRect();
+    return { id, el, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+  });
+  if (entries.length === 0) return;
+
+  const current = selectedIcon ? entries.find((e) => e.id === selectedIcon) : null;
+  if (!current) {
+    const first = entries[0];
+    selectIcon(first.id);
+    first.el.focus();
+    return;
+  }
+
+  let best: (typeof entries)[number] | null = null;
+  let bestScore = Infinity;
+
+  for (const cand of entries) {
+    if (cand.id === current.id) continue;
+    const dx = cand.cx - current.cx;
+    const dy = cand.cy - current.cy;
+    let primary = 0;
+    let perp = 0;
+    if (dir === 'ArrowRight') {
+      if (dx <= 12) continue;
+      primary = dx;
+      perp = Math.abs(dy);
+    } else if (dir === 'ArrowLeft') {
+      if (dx >= -12) continue;
+      primary = -dx;
+      perp = Math.abs(dy);
+    } else if (dir === 'ArrowDown') {
+      if (dy <= 12) continue;
+      primary = dy;
+      perp = Math.abs(dx);
+    } else {
+      if (dy >= -12) continue;
+      primary = -dy;
+      perp = Math.abs(dx);
+    }
+    const score = primary + perp * 2.4;
+    if (score < bestScore) {
+      bestScore = score;
+      best = cand;
+    }
+  }
+
+  if (best) {
+    selectIcon(best.id);
+    best.el.focus();
+  }
+}
+
 function applyWindowRect(rec: WindowRecord): void {
   rec.el.style.left = `${snapToDevicePixel(rec.x)}px`;
   rec.el.style.top = `${snapToDevicePixel(rec.y)}px`;
@@ -1698,6 +1763,7 @@ function defaultWindowSize(id: PageId, vw: number, vh: number): { w: number; h: 
   if (id === 'browser') return { w: Math.min(1060, vw - 140), h: Math.min(680, vh - 36) };
   if (id === 'photo') return { w: 460, h: 520 };
   if (id === 'calculator') return { w: 174, h: 274 };
+  if (id === 'sound') return { w: 344, h: 236 };
   if (id === 'display') return { w: 380, h: 475 };
   if (id === 'trash') return { w: 470, h: 250 };
   if (id === 'about') return { w: 580, h: 580 };
@@ -1728,14 +1794,15 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
   const isMobile = vw <= 640;
   const cascade = windows.length * 22;
   const def = defaultWindowSize(id, vw, vh);
+  const fixedSize = id === 'calculator' || id === 'sound';
   const w =
-    id === 'calculator'
+    fixedSize
       ? def.w
       : isMobile
         ? Math.max(280, vw - 16)
         : Math.max(320, Math.min(def.w, vw - 32));
   const h =
-    id === 'calculator'
+    fixedSize
       ? def.h
       : isMobile
         ? Math.min(def.h + 60, vh - 16)
@@ -1746,7 +1813,7 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
         ? 16
         : clamp(116, 12, Math.max(12, vw - w - 12))
       : isMobile
-        ? 8
+        ? Math.max(8, Math.floor((vw - w) / 2))
         : id === 'browser'
           ? clamp(Math.floor((vw - w) / 2) - 44, 12, Math.max(12, vw - w - 12))
           : clamp(Math.floor((vw - w) / 2) - 36 + cascade, 12, Math.max(12, vw - w - 12));
@@ -1763,7 +1830,7 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
   const metaText =
     id === 'display'
       ? 'Control Panel'
-      : id === 'browser' || id === 'photo' || id === 'calculator'
+      : id === 'browser' || id === 'photo' || id === 'calculator' || id === 'sound'
         ? null
         : PAGES[id].meta;
 
@@ -1782,6 +1849,7 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
           : id === 'calculator'
             ? 's7-window s7-window--calculator'
             : 's7-window';
+    if (id === 'sound') el.classList.add('s7-window--sound');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', title);
 
@@ -1809,7 +1877,7 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
     titleSpan.className = 's7-title';
     titleSpan.textContent = title;
 
-    if (id === 'calculator') {
+    if (id === 'calculator' || id === 'sound') {
       titlebar.append(closeBtn, titleSpan);
     } else {
       const zoomBtn = document.createElement('button');
@@ -1853,6 +1921,8 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
       grow.className = 's7-grow s7-grow--corner';
       grow.setAttribute('aria-hidden', 'true');
       el.appendChild(grow);
+    } else if (id === 'sound') {
+      el.appendChild(buildSoundPanel(() => closeWindow('sound')));
     } else if (id === 'calculator') {
       const { root: calcRoot, controller } = buildCalculatorContent();
       calcCtrl = controller;
@@ -1960,7 +2030,7 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
         {
           kind: 'item',
           label: rec.zoomed ? 'Restore Size' : 'Zoom Window',
-          disabled: id === 'calculator',
+          disabled: id === 'calculator' || id === 'sound',
           onSelect: () => toggleZoom(id),
         },
         { kind: 'sep' },
@@ -2043,7 +2113,7 @@ function closeWindow(id: PageId, animate = true): void {
 }
 
 function toggleZoom(id: PageId): void {
-  if (id === 'calculator') return;
+  if (id === 'calculator' || id === 'sound') return;
   const rec = windows.find((w) => w.id === id);
   if (!rec) return;
   const fromRect = rec.el.getBoundingClientRect();
@@ -2110,7 +2180,7 @@ function cleanUpDesktop(): void {
 
 function tileWindows(): void {
   if (windows.length === 0) return;
-  const resizable = windows.filter((w) => w.id !== 'calculator');
+  const resizable = windows.filter((w) => w.id !== 'calculator' && w.id !== 'sound');
   const calc = windows.find((w) => w.id === 'calculator');
   if (calc) {
     calc.shaded = false;
@@ -2211,11 +2281,9 @@ function showContextMenu(clientX: number, clientY: number, entries: CtxEntry[]):
   menu.style.top = `${top}px`;
 }
 
-function activeEmbedUrl(): string | null {
-  if (!activeId || activeId === 'display' || activeId === 'browser' || activeId === 'screensaver' || activeId === 'photo') {
-    return null;
-  }
-  return PAGES[activeId].embedUrl ?? null;
+function pageEmbedUrl(id: PageId | null): string | null {
+  if (!id || !(id in PAGES)) return null;
+  return PAGES[id as keyof typeof PAGES].embedUrl ?? null;
 }
 
 function showMenu(name: string): void {
@@ -2229,7 +2297,7 @@ function showMenu(name: string): void {
     const previewBtn = wrap.querySelector<HTMLButtonElement>('[data-action="preview-active"]');
     if (closeWinBtn) closeWinBtn.disabled = windows.length === 0;
     if (closeAllBtn) closeAllBtn.disabled = windows.length === 0;
-    if (previewBtn) previewBtn.disabled = !activeEmbedUrl();
+    if (previewBtn) previewBtn.disabled = !pageEmbedUrl(activeId);
   }
   if (name === 'view') {
     const tileBtn = wrap.querySelector<HTMLButtonElement>('[data-action="tile-windows"]');
@@ -2328,6 +2396,9 @@ for (const item of Array.from(document.querySelectorAll<HTMLButtonElement>('.men
         case 'calculator':
           openWindow('calculator', true);
           break;
+        case 'sound':
+          openWindow('sound');
+          break;
         case 'display':
           openWindow('display');
           break;
@@ -2335,7 +2406,7 @@ for (const item of Array.from(document.querySelectorAll<HTMLButtonElement>('.men
           openWindow('browser');
           break;
         case 'screensaver':
-          screensaver.open();
+          openWindow('screensaver');
           break;
         case 'open-page':
           if (pageArg && VALID_IDS.has(pageArg)) openWindow(pageArg);
@@ -2344,7 +2415,7 @@ for (const item of Array.from(document.querySelectorAll<HTMLButtonElement>('.men
           openWindow(selectedIcon ?? 'about');
           break;
         case 'preview-active': {
-          const url = activeEmbedUrl();
+          const url = pageEmbedUrl(activeId);
           if (url) openBrowserAt(url);
           break;
         }
@@ -2376,6 +2447,26 @@ for (const item of Array.from(document.querySelectorAll<HTMLButtonElement>('.men
 }
 
 let showClockDate = false;
+
+function syncSoundChrome(): void {
+  const on = isSoundEnabled();
+  if (soundBtn) {
+    soundBtn.innerHTML = on ? MENU_ICONS.speakerOn : MENU_ICONS.speakerOff;
+    soundBtn.title = on ? 'Sound: On (click to open Sound)' : 'Sound: Off (click to open Sound)';
+    soundBtn.setAttribute('aria-label', on ? 'Sound settings (sound on)' : 'Sound settings (muted)');
+  }
+  const soundWin = windows.find((w) => w.id === 'sound');
+  if (soundWin) syncSoundPanel(soundWin.el);
+}
+
+soundBtn?.addEventListener('click', () => {
+  closeAllMenus();
+  if (activeId === 'sound') closeWindow('sound');
+  else openWindow('sound');
+});
+
+onSoundChange(syncSoundChrome);
+syncSoundChrome();
 
 clockEl.addEventListener('click', () => {
   closeAllMenus();
@@ -2488,11 +2579,12 @@ stage.addEventListener('contextmenu', (e) => {
     if (!id) return;
     selectIcon(id);
     const items: CtxEntry[] = [{ kind: 'item', label: 'Open', onSelect: () => openWindow(id, true) }];
-    if (id !== 'display' && id !== 'browser' && id !== 'screensaver' && id !== 'photo' && PAGES[id].embedUrl) {
+    const embedUrl = pageEmbedUrl(id);
+    if (embedUrl) {
       items.push({
         kind: 'item',
         label: 'Open in MacWeb',
-        onSelect: () => openBrowserAt(PAGES[id].embedUrl!),
+        onSelect: () => openBrowserAt(embedUrl),
       });
     }
     if (id === 'trash') {
@@ -2517,7 +2609,8 @@ stage.addEventListener('contextmenu', (e) => {
       { kind: 'sep' },
       { kind: 'item', label: 'Calculator', onSelect: () => openWindow('calculator', true) },
       { kind: 'item', label: 'Display', onSelect: () => openWindow('display', true) },
-      { kind: 'item', label: 'Screen Saver', onSelect: () => screensaver.open() },
+      { kind: 'item', label: 'Sound', onSelect: () => openWindow('sound', true) },
+      { kind: 'item', label: 'Screen Saver', onSelect: () => openWindow('screensaver') },
       { kind: 'item', label: 'MacWeb', onSelect: () => openWindow('browser', true) },
       ...(canDesktopFullscreen()
         ? [
@@ -2606,6 +2699,7 @@ function finishBoot(): void {
 }
 
 function startBoot(): void {
+  resetInputSounds();
   clearBootTimers();
   booted = false;
   if (prefersReducedMotion()) {
@@ -2670,6 +2764,8 @@ function handleHistoryLocation(): void {
 window.addEventListener('popstate', handleHistoryLocation);
 window.addEventListener('hashchange', handleHistoryLocation);
 
+installInputSounds(() => !bootSplash.hidden);
+
 window.addEventListener('keydown', (e) => {
   if (!bootSplash.hidden) {
     finishBoot();
@@ -2706,6 +2802,16 @@ window.addEventListener('keydown', (e) => {
         items[nextIdx].focus();
       }
     }
+    return;
+  }
+  if (
+    !openMenu &&
+    !contextMenuEl &&
+    (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+    (!activeId || (document.activeElement instanceof HTMLElement && document.activeElement.classList.contains('desktop-icon')))
+  ) {
+    e.preventDefault();
+    navigateDesktopIcons(e.key);
     return;
   }
   if (activeId === 'calculator' && !openMenu && !contextMenuEl) {
@@ -2751,7 +2857,7 @@ window.addEventListener('resize', () => {
     const vw = window.innerWidth;
     const vh = window.innerHeight - MENUBAR_H;
     for (const rec of windows) {
-      if (rec.id !== 'calculator') {
+      if (rec.id !== 'calculator' && rec.id !== 'sound') {
         rec.w = Math.min(rec.w, Math.max(280, vw - 16));
         rec.h = Math.min(rec.h, Math.max(180, vh - 16));
       }

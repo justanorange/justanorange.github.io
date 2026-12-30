@@ -21,6 +21,7 @@ import { BOOT_MAC_SVG, DESKTOP_ITEMS, ICON_SVGS, MENU_ICONS } from '../data/page
             <hr class="menu-sep" />
             <button type="button" class="menu-item" role="menuitem" data-action="calculator">Calculator</button>
             <button type="button" class="menu-item" role="menuitem" data-action="display">Display</button>
+            <button type="button" class="menu-item" role="menuitem" data-action="sound">Sound</button>
             <button type="button" class="menu-item" role="menuitem" data-action="browser">MacWeb</button>
             <hr class="menu-sep" data-fullscreen-only />
             <button type="button" class="menu-item" role="menuitem" data-action="fullscreen" data-fullscreen-only>Full Screen</button>
@@ -80,6 +81,15 @@ import { BOOT_MAC_SVG, DESKTOP_ITEMS, ICON_SVGS, MENU_ICONS } from '../data/page
       </div>
 
       <div class="menubar-right">
+        <button
+          type="button"
+          class="menu-trigger menu-trigger-icon menu-sound"
+          id="menu-sound"
+          title="Sound: Off (click to open Sound)"
+          aria-label="Sound settings (currently muted)"
+          set:html={MENU_ICONS.speakerOff}
+        />
+        <span class="menubar-divider" aria-hidden="true"></span>
         <button type="button" class="menu-trigger menu-clock" id="menu-clock" title="Click to show date">12:00 PM</button>
         <span class="menubar-divider menu-hide-mobile" aria-hidden="true"></span>
         <div class="menu-wrap menu-hide-mobile" data-menu="appmenu">

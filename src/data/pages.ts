@@ -9,12 +9,13 @@ export type PageId =
   | 'browser'
   | 'screensaver'
   | 'calculator'
+  | 'sound'
   | 'trash';
 
 export type PageLink = { label: string; href: string; embeddable?: boolean };
 
 export type PageContent = {
-  id: Exclude<PageId, 'display' | 'browser' | 'screensaver' | 'photo' | 'calculator'>;
+  id: Exclude<PageId, 'display' | 'browser' | 'screensaver' | 'photo' | 'calculator' | 'sound'>;
   title: string;
   meta: string;
   heading: string;
@@ -27,7 +28,7 @@ export type PageContent = {
 };
 
 export type DesktopItem = {
-  id: PageId;
+  id: Exclude<PageId, 'calculator'>;
   label: string;
   column: 'left' | 'right';
   bottom?: boolean;
@@ -38,7 +39,7 @@ export type BrowserBookmark = {
   label: string;
   url: string;
   embeddable: boolean;
-  pageId?: Exclude<PageId, 'display' | 'browser' | 'calculator'>;
+  pageId?: Exclude<PageId, 'display' | 'browser' | 'calculator' | 'sound'>;
   installCmd?: string;
   tagline?: string;
 };
@@ -85,6 +86,7 @@ export const BROWSER_BOOKMARKS: BrowserBookmark[] = [
 export const DESKTOP_ITEMS: DesktopItem[] = [
   // System apps (left group)
   { id: 'display', label: 'Display', column: 'left' },
+  { id: 'sound', label: 'Sound', column: 'left' },
   { id: 'browser', label: 'MacWeb', column: 'left' },
   { id: 'screensaver', label: 'Screen Saver', column: 'left' },
   // About me & projects (right group)
@@ -97,7 +99,7 @@ export const DESKTOP_ITEMS: DesktopItem[] = [
   { id: 'trash', label: 'Trash', column: 'right', bottom: true },
 ];
 
-export const PAGES: Record<Exclude<PageId, 'display' | 'browser' | 'screensaver' | 'photo' | 'calculator'>, PageContent> = {
+export const PAGES: Record<PageContent['id'], PageContent> = {
   kranz: {
     id: 'kranz',
     title: 'Kranz',
@@ -276,6 +278,12 @@ export const MENU_ICONS = {
     <line x1="9" y1="9.8" x2="11.5" y2="9.8"/>
     <rect x="3.5" y="11.5" width="9" height="3"/>
   </svg>`,
+  speakerOff: `<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+    <path d="M2 6h2v4H2zM4 5h1v6H4zM5 4h1v8H5zM6 3h2v10H6zM10 6h1v1h-1zM11 7h1v2h-1zM12 6h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1z"/>
+  </svg>`,
+  speakerOn: `<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+    <path d="M2 6h2v4H2zM4 5h1v6H4zM5 4h1v8H5zM6 3h2v10H6zM10 6h1v4h-1zM11 5h1v1h-1zM11 10h1v1h-1zM13 4h1v8h-1zM12 3h1v1h-1zM12 12h1v1h-1z"/>
+  </svg>`,
 };
 
 export const BOOT_MAC_SVG = `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -293,7 +301,7 @@ export const BOOT_MAC_SVG = `<svg viewBox="0 0 40 40" fill="none" xmlns="http://
 
 // ---- Authentic System 7-styled Project Logos & Desktop Icons (40x40) ------
 
-export const ICON_SVGS: Record<PageId, string> = {
+export const ICON_SVGS: Record<DesktopItem['id'], string> = {
   // Kranz: real hexagonal service-graph wreath logo styled in System 7 crisp vector
   kranz: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
     <polygon points="20,5 33,12.5 33,27.5 20,35 7,27.5 7,12.5" fill="var(--surface)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="miter"/>
@@ -387,6 +395,14 @@ export const ICON_SVGS: Record<PageId, string> = {
     <rect x="8.5" y="9.5" width="11.5" height="15" fill="var(--ink)"/>
     <path d="M16 28 L14 34 H26 L24 28 Z" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="miter"/>
     <line x1="10" y1="34" x2="30" y2="34" stroke="var(--ink)" stroke-width="1.8"/>
+  </svg>`,
+
+  // Iconic System 7 Sound Control Panel (classic speaker with sound waves)
+  sound: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M7 15 H13 L22 8 V32 L13 25 H7 Z" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="miter"/>
+    <line x1="13" y1="15" x2="13" y2="25" stroke="var(--ink)" stroke-width="1.4"/>
+    <path d="M26 15 C28.5 17.5 28.5 22.5 26 25" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="square"/>
+    <path d="M30 11.5 C34 15.8 34 24.2 30 28.5" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="square"/>
   </svg>`,
 
   // Iconic Susan Kare System 7 Trash Can
