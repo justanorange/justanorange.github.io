@@ -920,24 +920,32 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     if (!isReduced()) rafId = requestAnimationFrame(loop);
   };
 
+  const cyclePalette = (dir: 1 | -1 = 1, viaTouch = false) => {
+    if (!manualPalette) {
+      const cur = activePalette();
+      const idx = ALL_PALETTES.findIndex((p) => p.label === cur.label);
+      manualPalette = true;
+      paletteIdx = (idx + dir + ALL_PALETTES.length) % ALL_PALETTES.length;
+    } else {
+      paletteIdx = (paletteIdx + dir + ALL_PALETTES.length) % ALL_PALETTES.length;
+    }
+    syncBackdrop();
+    drawCurrentShot();
+    if (viaTouch) {
+      showHint(`Palette: ${activePalette().label} (swipe for next, tap to return)`);
+    } else {
+      const fsPart = canFullscreen() ? ', F for full screen' : '';
+      showHint(`Palette: ${activePalette().label} (Space to cycle${fsPart}, Click or Esc to exit)`);
+    }
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (!overlay) return;
     e.preventDefault();
     e.stopPropagation();
     const noMod = !e.metaKey && !e.ctrlKey && !e.altKey;
     if (noMod && (e.code === 'Space' || e.code === 'KeyC' || e.key === ' ' || e.key.toLowerCase() === 'c')) {
-      if (!manualPalette) {
-        const cur = activePalette();
-        const idx = ALL_PALETTES.findIndex((p) => p.label === cur.label);
-        manualPalette = true;
-        paletteIdx = (idx + 1) % ALL_PALETTES.length;
-      } else {
-        paletteIdx = (paletteIdx + 1) % ALL_PALETTES.length;
-      }
-      syncBackdrop();
-      drawCurrentShot();
-      const fsPart = canFullscreen() ? ', F for full screen' : '';
-      showHint(`Palette: ${activePalette().label} (Space to cycle${fsPart}, Click or Esc to exit)`);
+      cyclePalette(1, false);
       return;
     }
     if (noMod && (e.code === 'KeyF' || e.key.toLowerCase() === 'f') && canFullscreen()) {
@@ -983,7 +991,28 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     hintEl.className = 's7-screensaver-hint';
     overlay.appendChild(hintEl);
 
-    overlay.addEventListener('pointerdown', () => close());
+    let touchStart: { id: number; x: number; y: number } | null = null;
+    overlay.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') {
+        close();
+        return;
+      }
+      touchStart = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    overlay.addEventListener('pointerup', (e) => {
+      if (!touchStart || e.pointerId !== touchStart.id) return;
+      const dx = e.clientX - touchStart.x;
+      const dy = e.clientY - touchStart.y;
+      touchStart = null;
+      if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        cyclePalette(dx < 0 ? 1 : -1, true);
+        return;
+      }
+      close();
+    });
+    overlay.addEventListener('pointercancel', () => {
+      touchStart = null;
+    });
     document.body.appendChild(overlay);
 
     shotPalettes = buildThemePalettes(getTheme());
@@ -997,10 +1026,14 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     syncBackdrop();
     drawCurrentShot();
     applyTransformAndOpacity();
+    const isTouchOnly =
+      window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
     showHint(
-      canFullscreen()
-        ? 'Press Space for palette, F for full screen, or click to exit'
-        : 'Press Space for palette, or click to exit',
+      isTouchOnly
+        ? 'Swipe for palette, or tap to return'
+        : canFullscreen()
+          ? 'Press Space for palette, F for full screen, or click to exit'
+          : 'Press Space for palette, or click to exit',
       3400,
     );
 

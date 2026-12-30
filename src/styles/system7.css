@@ -1427,6 +1427,7 @@ body::after {
   cursor: pointer;
   overflow: hidden;
   user-select: none;
+  touch-action: none;
   display: flex;
   align-items: center;
   justify-content: center;
