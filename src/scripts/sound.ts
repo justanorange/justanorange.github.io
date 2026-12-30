@@ -475,7 +475,7 @@ export function soundSettings() {
 }
 
 function cancelDevice(mouse: boolean) {
-  for (const input of [...pressed.keys(), ...pending.keys()]) {
+  for (const input of [...awaitingResume.keys(), ...pressed.keys(), ...pending.keys()]) {
     if (input.startsWith('pointer:') === mouse) cancel(input);
   }
 }

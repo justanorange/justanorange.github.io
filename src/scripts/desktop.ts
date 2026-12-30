@@ -8,6 +8,7 @@ import {
   PALETTE_PRESETS,
   type PageId,
 } from '../data/pages';
+import { canFullscreen, isFullscreen, setFullscreen } from './fullscreen';
 import { createScreensaver } from './screensaver';
 import { renderAtkinsonPortrait } from './dither';
 import { buildCalculatorContent, type CalculatorController } from './calculator';
@@ -21,6 +22,7 @@ type Rect = { left: number; top: number; width: number; height: number };
 type BrowserController = {
   navigate: (url: string, pushHistory?: boolean, fromPopstate?: boolean) => void;
   getUrl: () => string;
+  getHistoryIndex: () => number;
   destroy: () => void;
 };
 
@@ -29,6 +31,8 @@ type WindowRecord = {
   el: HTMLElement;
   viewport: HTMLElement | null;
   syncScroll: () => void;
+  destroyScrollbar?: () => void;
+  refreshPortrait?: () => void;
   resizeObserver: ResizeObserver | null;
   browser?: BrowserController;
   calculator?: CalculatorController;
@@ -83,6 +87,7 @@ const screensaver = createScreensaver(() => {
 let openMenu: string | null = null;
 let contextMenuEl: HTMLDivElement | null = null;
 let activeAlertEl: HTMLDivElement | null = null;
+let alertTrigger: HTMLElement | null = null;
 let selectedIcon: PageId | null = null;
 let windows: WindowRecord[] = [];
 let activeId: PageId | null = null;
@@ -90,7 +95,7 @@ let zCounter = 10;
 let bootTimer: number | null = null;
 let bootExtTimers: number[] = [];
 let booted = false;
-let menuBlinking = false;
+let menuBlinkTimer: number | null = null;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 const prefersReducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -109,40 +114,9 @@ function syncDevicePixelVars(): void {
   root.style.setProperty('--shadow-lg', snapPos(3));
 }
 
-const fsDoc = document as Document & {
-  webkitFullscreenEnabled?: boolean;
-  webkitFullscreenElement?: Element | null;
-  webkitExitFullscreen?: () => Promise<void> | void;
-};
-const fsRoot = document.documentElement as HTMLElement & {
-  webkitRequestFullscreen?: () => Promise<void> | void;
-};
-
-function canDesktopFullscreen(): boolean {
-  return Boolean(
-    fsDoc.fullscreenEnabled ||
-      fsDoc.webkitFullscreenEnabled ||
-      fsRoot.requestFullscreen ||
-      fsRoot.webkitRequestFullscreen,
-  );
-}
-
-function isDesktopFullscreen(): boolean {
-  return Boolean(fsDoc.fullscreenElement || fsDoc.webkitFullscreenElement);
-}
-
 function toggleDesktopFullscreen(): void {
-  if (!canDesktopFullscreen()) return;
-  try {
-    const res = isDesktopFullscreen()
-      ? fsDoc.exitFullscreen
-        ? fsDoc.exitFullscreen()
-        : fsDoc.webkitExitFullscreen?.()
-      : fsRoot.requestFullscreen
-        ? fsRoot.requestFullscreen()
-        : fsRoot.webkitRequestFullscreen?.();
-    Promise.resolve(res).catch(() => {});
-  } catch {}
+  if (!canFullscreen()) return;
+  setFullscreen(!isFullscreen()).catch(() => showSystemAlert('Full Screen is unavailable in this browser.'));
 }
 
 function windowTitle(id: PageId): string {
@@ -314,16 +288,7 @@ function ditherCanvasSize(cssSize: number, matchDevicePixels: boolean): number {
 }
 
 function refreshPortraitCanvases(): void {
-  const canvases = Array.from(windowsLayer.querySelectorAll<HTMLCanvasElement>('canvas[data-dither-src]'));
-  for (const c of canvases) {
-    const src = c.dataset.ditherSrc;
-    if (!src) continue;
-    const cssBase = Number(c.dataset.ditherCssSize);
-    const size = cssBase
-      ? ditherCanvasSize(cssBase, true)
-      : ditherCanvasSize(Math.max(120, Math.round(c.clientWidth || 380)), false);
-    renderAtkinsonPortrait(c, src, size, size, palette.surface, palette.ink).catch(() => {});
-  }
+  for (const win of windows) win.refreshPortrait?.();
 }
 
 let palettePersistTimer: number | null = null;
@@ -461,9 +426,13 @@ function parseBrowserHash(rawHash: string): { isBrowser: boolean; url: string } 
 function syncHash(push = false): void {
   try {
     let target: string;
+    let state: { macweb: true; url: string; index: number } | null = null;
     if (activeId === 'browser') {
-      const bw = windows.find((w) => w.id === 'browser');
-      target = browserHashForUrl(bw?.browser?.getUrl() ?? HOME_URL);
+      const browser = windows.find((w) => w.id === 'browser')?.browser;
+      if (!browser) return;
+      const url = browser.getUrl();
+      target = browserHashForUrl(url);
+      state = { macweb: true, url, index: browser.getHistoryIndex() };
     } else if (activeId) {
       target = `#${activeId}`;
     } else {
@@ -471,8 +440,10 @@ function syncHash(push = false): void {
     }
     const current = window.location.hash || window.location.pathname + window.location.search;
     if (current !== target) {
-      if (push) window.history.pushState(null, '', target);
-      else window.history.replaceState(null, '', target);
+      if (push) window.history.pushState(state, '', target);
+      else window.history.replaceState(state, '', target);
+    } else if (state && window.history.state?.index !== state.index) {
+      window.history.replaceState(state, '', target);
     }
   } catch {}
 }
@@ -485,6 +456,7 @@ const ARROW_DOWN_SVG = `<svg viewBox="0 0 12 12" width="12" height="12" aria-hid
 function createScrollbar(viewport: HTMLElement): {
   scrollbarEl: HTMLElement;
   sync: () => void;
+  destroy: () => void;
 } {
   const scrollbarEl = document.createElement('div');
   scrollbarEl.className = 's7-scrollbar';
@@ -531,9 +503,15 @@ function createScrollbar(viewport: HTMLElement): {
 
   viewport.addEventListener('scroll', sync, { passive: true });
 
+  let stopRepeat: (() => void) | undefined;
   const wireArrow = (btn: HTMLButtonElement, dir: -1 | 1) => {
+    btn.addEventListener('click', (e) => {
+      if (e.detail === 0) smoothScrollBy(viewport, dir * 36, 100);
+    });
     btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
       e.stopPropagation();
+      stopRepeat?.();
       btn.classList.add('is-pressed');
       btn.setPointerCapture(e.pointerId);
       smoothScrollBy(viewport, dir * 36, 100);
@@ -553,7 +531,13 @@ function createScrollbar(viewport: HTMLElement): {
         btn.classList.remove('is-pressed');
         btn.removeEventListener('pointerup', stop);
         btn.removeEventListener('pointercancel', stop);
+        btn.removeEventListener('lostpointercapture', stop);
+        window.removeEventListener('blur', stop);
+        stopRepeat = undefined;
       };
+      stopRepeat = stop;
+      window.addEventListener('blur', stop);
+      btn.addEventListener('lostpointercapture', stop);
       btn.addEventListener('pointerup', stop);
       btn.addEventListener('pointercancel', stop);
     });
@@ -596,7 +580,14 @@ function createScrollbar(viewport: HTMLElement): {
     thumb.addEventListener('pointercancel', onUp);
   });
 
-  return { scrollbarEl, sync };
+  const destroy = () => {
+    // Removing the window can detach the captured button before pointerup.
+    stopRepeat?.();
+    const raf = scrollAnimRaf.get(viewport);
+    if (raf !== undefined) cancelAnimationFrame(raf);
+    scrollAnimRaf.delete(viewport);
+  };
+  return { scrollbarEl, sync, destroy };
 }
 
 // ---- MacWeb Browser UI ----------------------------------------------------
@@ -665,24 +656,24 @@ function renderInlineMarkdown(raw: string, repoBase?: string): string {
     .replace(/<img\b[^>]*>/gi, '')
     .replace(/<source\b[^>]*>/gi, '')
     .trim();
-  let s = escapeHtml(cleaned);
-  // Inline code
-  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-  // Bold
-  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  // Links [text](href) — allowlist only http(s) and fragment anchors
-  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label: string, href: string) => {
-    const trimmedHref = href.trim();
-    let resolved = trimmedHref;
-    if (repoBase && !/^[a-z][a-z0-9+.-]*:/i.test(trimmedHref) && !trimmedHref.startsWith('#')) {
-      resolved = `${repoBase}/blob/main/${trimmedHref.replace(/^\.\//, '')}`;
+  // Format the text and escape each destination once, independently of its label.
+  const links: string[] = [];
+  const text = cleaned.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label: string, url: string) => {
+    let href = url.trim();
+    if (repoBase && !/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+      href = href.startsWith('#') ? repoBase + href : `${repoBase}/blob/HEAD/${href.replace(/^\.\//, '')}`;
     }
-    if (!/^(?:https?:\/\/|#)/i.test(resolved)) {
-      return label;
-    }
-    return `<a class="s7-link" href="${escapeHtml(resolved)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    links.push(href);
+    return `[${label}](${links.length - 1})`;
   });
-  return s;
+  return escapeHtml(text)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\((\d+)\)/g, (_, label: string, index: string) => {
+      const href = links[Number(index)];
+      if (!/^(?:https?:\/\/|#)/i.test(href)) return label;
+      return `<a class="s7-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    });
 }
 
 function splitTableRow(line: string): string[] {
@@ -896,11 +887,7 @@ function buildBrowserContent(initialUrl?: string): { root: HTMLElement; controll
   const stageWrap = document.createElement('div');
   stageWrap.className = 's7-browser-stage';
 
-  const iframe = document.createElement('iframe');
-  iframe.className = 's7-browser-frame';
-  iframe.title = 'MacWeb live preview';
-  iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
-  iframe.setAttribute('referrerpolicy', 'no-referrer');
+  let iframe: HTMLIFrameElement | null = null;
 
   const loadingOverlay = document.createElement('div');
   loadingOverlay.className = 's7-browser-loading';
@@ -917,7 +904,7 @@ function buildBrowserContent(initialUrl?: string): { root: HTMLElement; controll
   fallback.className = 's7-browser-fallback';
   fallback.hidden = true;
 
-  stageWrap.append(iframe, loadingOverlay, fallback);
+  stageWrap.append(loadingOverlay, fallback);
 
   const statusBar = document.createElement('div');
   statusBar.className = 's7-browser-status';
@@ -925,6 +912,7 @@ function buildBrowserContent(initialUrl?: string): { root: HTMLElement; controll
 
   root.append(toolbar, bookmarksBar, stageWrap, statusBar);
 
+  // Closing MacWeb discards this stack. Check saved positions against the URL on return.
   const historyStack: string[] = [];
   let historyIdx = -1;
   let currentUrl = HOME_URL;
@@ -952,44 +940,35 @@ function buildBrowserContent(initialUrl?: string): { root: HTMLElement; controll
     fwdBtn.disabled = historyIdx < 0 || historyIdx >= historyStack.length - 1;
   };
 
-  iframe.addEventListener('load', () => {
-    clearLoadTimer();
-    if (!iframe.hidden) {
-      loadingOverlay.hidden = true;
-      statusBar.textContent = 'Document: Done';
-    }
-  });
-
   const navigate = (rawUrl: string, pushHistory = true, fromPopstate = false) => {
     const url = normalizeUrl(rawUrl);
     const changed = url !== currentUrl;
+    if (fromPopstate) {
+      // The same URL can occur more than once. A reopened window may have a different stack.
+      const saved: unknown = window.history.state?.index;
+      historyIdx = typeof saved === 'number' && historyStack[saved] === url ? saved : historyStack.lastIndexOf(url);
+      if (historyIdx < 0) {
+        historyStack.push(url);
+        historyIdx = historyStack.length - 1;
+      }
+      if (!changed) {
+        updateNavButtons();
+        return;
+      }
+    }
     currentUrl = url;
     clearLoadTimer();
     abortReadmeFetch();
-    if (pushHistory) {
-      if (historyStack[historyIdx] !== url) {
-        historyStack.splice(historyIdx + 1);
-        historyStack.push(url);
-        historyIdx = historyStack.length - 1;
-      }
-    } else if (fromPopstate) {
-      const existingIdx = historyStack.lastIndexOf(url);
-      if (existingIdx !== -1) {
-        historyIdx = existingIdx;
-      } else {
-        historyStack.push(url);
-        historyIdx = historyStack.length - 1;
-      }
+    iframe?.remove();
+    iframe = null;
+    const mySeq = ++navSeq;
+    fallback.scrollTop = 0;
+    if (pushHistory && historyStack[historyIdx] !== url) {
+      historyStack.splice(historyIdx + 1);
+      historyStack.push(url);
+      historyIdx = historyStack.length - 1;
     }
-    if (!fromPopstate && mounted) {
-      try {
-        const targetHash = browserHashForUrl(url);
-        if (window.location.hash !== targetHash) {
-          if (pushHistory && changed) window.history.pushState({ macweb: true, url }, '', targetHash);
-          else window.history.replaceState({ macweb: true, url }, '', targetHash);
-        }
-      } catch {}
-    }
+    if (!fromPopstate && mounted) syncHash(pushHistory && changed);
     urlInput.value = url;
     openExtBtn.hidden = url === HOME_URL;
     openExtBtn.href = url === HOME_URL ? '#' : url;
@@ -1000,39 +979,38 @@ function buildBrowserContent(initialUrl?: string): { root: HTMLElement; controll
 
     if (url === HOME_URL) {
       loadingOverlay.hidden = true;
-      iframe.hidden = true;
-      iframe.src = 'about:blank';
       fallback.hidden = false;
-      ++navSeq;
       renderHomePage();
       return;
     }
 
     if (isUrlEmbeddable(url)) {
       fallback.hidden = true;
-      iframe.hidden = false;
-      let hostLabel = url;
-      try {
-        hostLabel = new URL(url).hostname;
-      } catch {}
+      // A separate frame per navigation keeps a late load from completing a newer request.
+      iframe = document.createElement('iframe');
+      iframe.className = 's7-browser-frame';
+      iframe.title = 'MacWeb live preview';
+      iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+      iframe.referrerPolicy = 'no-referrer';
+      const hostLabel = new URL(url).hostname;
       loadingTextEl.textContent = `Connecting to ${hostLabel}...`;
       loadingOverlay.hidden = false;
       statusBar.textContent = `Loading ${url}...`;
-      const mySeq = ++navSeq;
-      // Force reload even if same URL or slow transition so loading state is immediate
+      iframe.addEventListener('load', () => {
+        if (mySeq !== navSeq) return;
+        clearLoadTimer();
+        loadingOverlay.hidden = true;
+        statusBar.textContent = 'Document: Done';
+      });
       iframe.src = url;
+      stageWrap.prepend(iframe);
       loadTimer = window.setTimeout(() => {
-        if (mySeq === navSeq && !iframe.hidden) {
-          loadingOverlay.hidden = true;
-          statusBar.textContent = 'Document: Done';
-        }
+        loadingOverlay.hidden = true;
+        statusBar.textContent = 'Still loading. Try Reload or Open in new tab.';
       }, 6000);
     } else {
       loadingOverlay.hidden = true;
-      iframe.hidden = true;
-      iframe.src = 'about:blank';
       fallback.hidden = false;
-      const mySeq = ++navSeq;
       const ghRepo = parseGithubRepo(url);
 
       if (ghRepo) {
@@ -1050,6 +1028,10 @@ function buildBrowserContent(initialUrl?: string): { root: HTMLElement; controll
         `;
         const controller = new AbortController();
         readmeAbort = controller;
+        loadTimer = window.setTimeout(() => {
+          abortReadmeFetch();
+          renderFallbackReader(url);
+        }, 12000);
         fetch(rawUrl, { signal: controller.signal })
           .then((res) => {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1057,14 +1039,22 @@ function buildBrowserContent(initialUrl?: string): { root: HTMLElement; controll
           })
           .then((md) => {
             if (mySeq !== navSeq || controller.signal.aborted) return;
-            const bodyEl = fallback.querySelector('.s7-readme-body');
-            if (bodyEl) bodyEl.innerHTML = renderMarkdown(md, repoBase);
+            const html = renderMarkdown(md, repoBase);
+            if (!html.trim()) {
+              renderFallbackReader(url);
+              return;
+            }
+            const body = fallback.querySelector('.s7-readme-body');
+            if (body) body.innerHTML = html;
             statusBar.textContent = `GitHub README: ${ghRepo.owner}/${ghRepo.repo}`;
           })
-          .catch((err) => {
-            if (controller.signal.aborted || mySeq !== navSeq) return;
-            if (err instanceof DOMException && err.name === 'AbortError') return;
-            renderFallbackReader(url);
+          .catch(() => {
+            if (!controller.signal.aborted && mySeq === navSeq) renderFallbackReader(url);
+          })
+          .finally(() => {
+            if (mySeq !== navSeq) return;
+            clearLoadTimer();
+            readmeAbort = null;
           });
         return;
       }
@@ -1154,12 +1144,17 @@ function buildBrowserContent(initialUrl?: string): { root: HTMLElement; controll
         });
       }
       const copyBtn = fallback.querySelector<HTMLButtonElement>('[data-copy]');
-      copyBtn?.addEventListener('click', () => {
-        const text = copyBtn.dataset.copy ?? '';
-        navigator.clipboard?.writeText(text).catch(() => {});
-        copyBtn.textContent = 'Copied';
+      copyBtn?.addEventListener('click', async () => {
+        copyBtn.disabled = true;
+        try {
+          await navigator.clipboard.writeText(copyBtn.dataset.copy ?? '');
+          copyBtn.textContent = 'Copied';
+        } catch {
+          copyBtn.textContent = 'Copy failed';
+        }
         window.setTimeout(() => {
           copyBtn.textContent = 'Copy';
+          copyBtn.disabled = false;
         }, 1200);
       });
       statusBar.textContent = `MacWeb Reader: ${reader.title}`;
@@ -1208,7 +1203,10 @@ function buildBrowserContent(initialUrl?: string): { root: HTMLElement; controll
     ++navSeq;
   };
 
-  return { root, controller: { navigate, getUrl: () => currentUrl, destroy } };
+  return {
+    root,
+    controller: { navigate, getUrl: () => currentUrl, getHistoryIndex: () => historyIdx, destroy },
+  };
 }
 
 function openBrowserAt(url: string): void {
@@ -1233,11 +1231,15 @@ function triggerButtonWithPress(btn: HTMLButtonElement, action: () => void): voi
   btn.classList.add('is-pressed');
   window.setTimeout(() => {
     btn.classList.remove('is-pressed');
-    action();
+    if (btn.isConnected) action();
   }, 100);
 }
 
-function buildPhotoViewerContent(): { root: HTMLElement; resizeObserver: ResizeObserver | null } {
+function buildPhotoViewerContent(): {
+  root: HTMLElement;
+  resizeObserver: ResizeObserver | null;
+  refreshPortrait: () => void;
+} {
   const root = document.createElement('div');
   root.className = 's7-photo-viewer';
 
@@ -1265,7 +1267,6 @@ function buildPhotoViewerContent(): { root: HTMLElement; resizeObserver: ResizeO
 
   const canvas = document.createElement('canvas');
   canvas.className = 's7-photo-canvas';
-  canvas.dataset.ditherSrc = './img/photo.jpg';
 
   const img = document.createElement('img');
   img.className = 's7-photo-img';
@@ -1276,22 +1277,24 @@ function buildPhotoViewerContent(): { root: HTMLElement; resizeObserver: ResizeO
   stageWrap.append(canvas, img);
   root.append(bar, stageWrap);
 
-  let lastRenderedSize = 0;
+  let lastRender = '';
   const renderExact = () => {
-    if (canvas.hidden) return;
-    const cssSide = Math.max(120, Math.round(Math.min(stageWrap.clientWidth - 28, stageWrap.clientHeight - 28)));
-    const side = ditherCanvasSize(cssSide, false);
-    if (side <= 0 || side === lastRenderedSize) return;
-    lastRenderedSize = side;
-    renderAtkinsonPortrait(canvas, './img/photo.jpg', side, side, palette.surface, palette.ink).catch(() => {});
+    // Color mode hides the canvas. Measure it only when Mono is visible again.
+    if (canvas.hidden || !canvas.clientWidth) return;
+    const side = ditherCanvasSize(canvas.clientWidth, false);
+    const key = `${side}:${palette.surface}:${palette.ink}`;
+    if (key === lastRender) return;
+    lastRender = key;
+    renderAtkinsonPortrait(canvas, img.src, side, side, palette.surface, palette.ink).catch(() => {
+      if (lastRender === key) lastRender = '';
+    });
   };
 
   let ro: ResizeObserver | null = null;
   if (typeof ResizeObserver !== 'undefined') {
-    ro = new ResizeObserver(() => renderExact());
+    ro = new ResizeObserver(renderExact);
     ro.observe(stageWrap);
   }
-  requestAnimationFrame(renderExact);
 
   const setMode = (mode: 'dither' | 'original') => {
     const isDither = mode === 'dither';
@@ -1304,7 +1307,7 @@ function buildPhotoViewerContent(): { root: HTMLElement; resizeObserver: ResizeO
   ditherBtn.addEventListener('click', () => setMode('dither'));
   origBtn.addEventListener('click', () => setMode('original'));
 
-  return { root, resizeObserver: ro };
+  return { root, resizeObserver: ro, refreshPortrait: renderExact };
 }
 
 const TRASH_FILES: Array<{ name: string; badge: string }> = [
@@ -1340,6 +1343,8 @@ function closeSystemAlert(): void {
   if (activeAlertEl) {
     activeAlertEl.remove();
     activeAlertEl = null;
+    alertTrigger?.focus({ preventScroll: true });
+    alertTrigger = null;
   }
 }
 
@@ -1362,6 +1367,8 @@ function showSystemAlert(message: string): void {
   icon.innerHTML = ALERT_STOP_SVG;
   const msg = document.createElement('p');
   msg.className = 's7-alert-msg';
+  msg.id = 's7-alert-msg';
+  backdrop.setAttribute('aria-labelledby', msg.id);
   msg.textContent = message;
   row.append(icon, msg);
 
@@ -1387,6 +1394,7 @@ function showSystemAlert(message: string): void {
   });
 
   document.body.appendChild(backdrop);
+  alertTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   activeAlertEl = backdrop;
   okBtn.focus();
 }
@@ -1562,12 +1570,8 @@ function buildPageBody(
     portraitBtn.title = 'Open photo.jpg in Preview';
     portraitBtn.setAttribute('aria-label', 'Open full photo in Preview');
     const avatarCanvas = document.createElement('canvas');
-    avatarCanvas.dataset.ditherSrc = './img/avatar.jpg';
-    avatarCanvas.dataset.ditherCssSize = '80';
     portraitBtn.appendChild(avatarCanvas);
     portraitBtn.addEventListener('click', () => openWindow('photo', true));
-    const avatarPx = ditherCanvasSize(80, true);
-    renderAtkinsonPortrait(avatarCanvas, './img/avatar.jpg', avatarPx, avatarPx, palette.surface, palette.ink).catch(() => {});
 
     const titleWrap = document.createElement('div');
     titleWrap.className = 's7-about-title-wrap';
@@ -1763,7 +1767,7 @@ function defaultWindowSize(id: PageId, vw: number, vh: number): { w: number; h: 
   if (id === 'browser') return { w: Math.min(1060, vw - 140), h: Math.min(680, vh - 36) };
   if (id === 'photo') return { w: 460, h: 520 };
   if (id === 'calculator') return { w: 174, h: 274 };
-  if (id === 'sound') return { w: 344, h: 236 };
+  if (id === 'sound') return { w: Math.min(344, vw - 16), h: 236 };
   if (id === 'display') return { w: 380, h: 475 };
   if (id === 'trash') return { w: 470, h: 250 };
   if (id === 'about') return { w: 580, h: 580 };
@@ -1869,7 +1873,7 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
       closeBtn.classList.add('is-bursting');
       window.setTimeout(() => {
         closeBtn.classList.remove('is-bursting');
-        closeWindow(id, true);
+        if (el.isConnected) closeWindow(id, true);
       }, 75);
     });
 
@@ -1899,6 +1903,8 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
 
     let viewport: HTMLElement | null = null;
     let syncScroll = () => {};
+    let destroyScrollbar: (() => void) | undefined;
+    let refreshPortrait: (() => void) | undefined;
     let resizeObserver: ResizeObserver | null = null;
     let browserCtrl: BrowserController | undefined;
     let calcCtrl: CalculatorController | undefined;
@@ -1914,9 +1920,10 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
       grow.setAttribute('aria-hidden', 'true');
       el.appendChild(grow);
     } else if (id === 'photo') {
-      const { root: photoRoot, resizeObserver: photoRo } = buildPhotoViewerContent();
-      resizeObserver = photoRo;
-      el.appendChild(photoRoot);
+      const photo = buildPhotoViewerContent();
+      resizeObserver = photo.resizeObserver;
+      refreshPortrait = photo.refreshPortrait;
+      el.appendChild(photo.root);
       grow = document.createElement('div');
       grow.className = 's7-grow s7-grow--corner';
       grow.setAttribute('aria-hidden', 'true');
@@ -1939,10 +1946,18 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
         }),
       );
 
+      const avatar = viewport.querySelector<HTMLCanvasElement>('.s7-about-portrait canvas');
+      if (avatar) {
+        refreshPortrait = () => {
+          const size = ditherCanvasSize(avatar.clientWidth, true);
+          renderAtkinsonPortrait(avatar, './img/avatar.jpg', size, size, palette.surface, palette.ink).catch(() => {});
+        };
+      }
       const rail = document.createElement('div');
       rail.className = 's7-rail';
       const sb = createScrollbar(viewport);
       syncScroll = sb.sync;
+      destroyScrollbar = sb.destroy;
       grow = document.createElement('div');
       grow.className = 's7-grow';
       grow.setAttribute('aria-hidden', 'true');
@@ -1960,6 +1975,8 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
       el,
       viewport,
       syncScroll,
+      destroyScrollbar,
+      refreshPortrait,
       resizeObserver,
       browser: browserCtrl,
       calculator: calcCtrl,
@@ -2059,7 +2076,7 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
       const onMove = (ev: PointerEvent) => {
         const maxW = Math.max(280, window.innerWidth - rec.x - 8);
         const maxH = Math.max(180, window.innerHeight - MENUBAR_H - rec.y - 8);
-        rec.w = clamp(origW + (ev.clientX - startX), 280, maxW);
+        rec.w = window.innerWidth <= 640 ? window.innerWidth - 16 : clamp(origW + (ev.clientX - startX), 280, maxW);
         rec.h = clamp(origH + (ev.clientY - startY), 180, maxH);
         rec.zoomed = false;
         rec.saved = null;
@@ -2079,6 +2096,7 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
 
     windowsLayer.appendChild(el);
     windows.push(rec);
+    rec.refreshPortrait?.();
     setActiveWindow(id, pushHistory);
     if (id === 'display') syncDisplayWindow();
     requestAnimationFrame(() => rec.syncScroll());
@@ -2097,11 +2115,15 @@ function closeWindow(id: PageId, animate = true): void {
   const [removed] = windows.splice(idx, 1);
   const rect = removed.el.getBoundingClientRect();
   removed.resizeObserver?.disconnect();
+  removed.destroyScrollbar?.();
   removed.browser?.destroy();
   removed.calculator?.destroy();
   removed.el.remove();
-  const nextActive = windows.length ? windows[windows.length - 1].id : null;
-  setActiveWindow(nextActive);
+  // The app menu keeps creation order, which can differ from the visible stack.
+  const top = windows.reduce<WindowRecord | null>((front, win) => {
+    return !front || Number(win.el.style.zIndex) > Number(front.el.style.zIndex) ? win : front;
+  }, null);
+  setActiveWindow(top?.id ?? null);
 
   if (animate) {
     playZoomRects(
@@ -2169,9 +2191,12 @@ function cleanUpDesktop(): void {
     rec.saved = null;
     rec.el.classList.remove('is-shaded');
     const def = defaultWindowSize(rec.id, vw, vh);
-    rec.w = Math.min(def.w, vw - 32);
-    rec.h = Math.min(def.h, vh - 28);
-    rec.x = clamp(Math.floor((vw - rec.w) / 2) - 36 + i * 22, 12, Math.max(12, vw - rec.w - 12));
+    const fixedSize = rec.id === 'calculator' || rec.id === 'sound';
+    rec.w = fixedSize ? def.w : vw <= 640 ? vw - 16 : Math.min(def.w, vw - 32);
+    rec.h = fixedSize ? def.h : Math.min(def.h, vh - 28);
+    rec.x = vw <= 640
+      ? Math.floor((vw - rec.w) / 2)
+      : clamp(Math.floor((vw - rec.w) / 2) - 36 + i * 22, 12, Math.max(12, vw - rec.w - 12));
     rec.y = clamp(24 + i * 22, 12, Math.max(12, vh - rec.h - 12));
     applyWindowRect(rec);
     requestAnimationFrame(() => rec.syncScroll());
@@ -2193,11 +2218,14 @@ function tileWindows(): void {
   const vw = window.innerWidth - 240; // leave desktop icons visible on right
   const usableW = vw >= 560 ? vw : window.innerWidth - 16;
   const vh = window.innerHeight - MENUBAR_H - 16;
-  const cols = resizable.length === 1 ? 1 : 2;
+  const mobile = window.innerWidth <= 640;
+  const cols = resizable.length === 1 || mobile ? 1 : 2;
   const rows = Math.ceil(resizable.length / cols);
   const gap = 10;
-  const cellW = Math.max(280, Math.floor((usableW - gap * (cols + 1)) / cols));
+  const cellW = mobile ? usableW : Math.max(280, Math.floor((usableW - gap * (cols + 1)) / cols));
   const cellH = Math.max(180, Math.floor((vh - gap * (rows + 1)) / rows));
+  // Overlap rows on short screens so the last titlebar stays inside the desktop.
+  const rowStep = Math.min(cellH + gap, Math.max(0, (vh - cellH) / Math.max(1, rows - 1)));
 
   resizable.forEach((rec, i) => {
     const c = i % cols;
@@ -2206,8 +2234,8 @@ function tileWindows(): void {
     rec.zoomed = false;
     rec.saved = null;
     rec.el.classList.remove('is-shaded');
-    rec.x = gap + c * (cellW + gap);
-    rec.y = gap + r * (cellH + gap);
+    rec.x = Math.min(gap + c * (cellW + gap), Math.max(0, window.innerWidth - cellW));
+    rec.y = gap + r * rowStep;
     rec.w = cellW;
     rec.h = cellH;
     applyWindowRect(rec);
@@ -2226,7 +2254,11 @@ function closeContextMenu(): void {
 
 function closeAllMenus(): void {
   openMenu = null;
-  menuBlinking = false;
+  if (menuBlinkTimer !== null) {
+    window.clearTimeout(menuBlinkTimer);
+    menuBlinkTimer = null;
+    document.querySelector('.menu-item.is-blinking')?.classList.remove('is-blinking');
+  }
   closeContextMenu();
   for (const wrap of Array.from(document.querySelectorAll<HTMLElement>('.menu-wrap'))) {
     wrap.querySelector('.menu-trigger')?.classList.remove('is-open');
@@ -2304,12 +2336,12 @@ function showMenu(name: string): void {
     if (tileBtn) tileBtn.disabled = windows.length === 0;
   }
   if (name === 'view' || name === 'apple') {
-    const supported = canDesktopFullscreen();
+    const supported = canFullscreen();
     for (const el of Array.from(wrap.querySelectorAll<HTMLElement>('[data-fullscreen-only]'))) {
       el.hidden = !supported;
     }
     const fsMenuBtn = wrap.querySelector<HTMLButtonElement>('[data-action="fullscreen"]');
-    if (fsMenuBtn) fsMenuBtn.textContent = isDesktopFullscreen() ? 'Exit Full Screen' : 'Full Screen';
+    if (fsMenuBtn) fsMenuBtn.textContent = isFullscreen() ? 'Exit Full Screen' : 'Full Screen';
   }
   if (name === 'appmenu') updateAppMenu();
   wrap.querySelector('.menu-trigger')?.classList.add('is-open');
@@ -2319,16 +2351,14 @@ function showMenu(name: string): void {
 }
 
 function blinkMenuItemAndRun(itemEl: HTMLButtonElement, fn: () => void): void {
-  if (menuBlinking) return;
+  if (menuBlinkTimer !== null) return;
   if (prefersReducedMotion()) {
     closeAllMenus();
     fn();
     return;
   }
-  menuBlinking = true;
   itemEl.classList.add('is-blinking');
-  window.setTimeout(() => {
-    itemEl.classList.remove('is-blinking');
+  menuBlinkTimer = window.setTimeout(() => {
     closeAllMenus();
     fn();
   }, 185);
@@ -2373,12 +2403,12 @@ for (const wrap of Array.from(document.querySelectorAll<HTMLElement>('.menu-wrap
   const trigger = wrap.querySelector<HTMLButtonElement>('.menu-trigger')!;
   trigger.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (menuBlinking) return;
+    if (menuBlinkTimer !== null) return;
     if (openMenu === name) closeAllMenus();
     else showMenu(name);
   });
   trigger.addEventListener('pointerenter', () => {
-    if (openMenu && !menuBlinking && openMenu !== name) showMenu(name);
+    if (openMenu && menuBlinkTimer === null && openMenu !== name) showMenu(name);
   });
 }
 
@@ -2430,9 +2460,6 @@ for (const item of Array.from(document.querySelectorAll<HTMLButtonElement>('.men
           break;
         case 'tile-windows':
           tileWindows();
-          break;
-        case 'fullscreen':
-          toggleDesktopFullscreen();
           break;
         case 'empty-trash':
           showSystemAlert('The Trash could not be emptied. Some of these side projects might still be useful someday.');
@@ -2502,6 +2529,7 @@ for (const [id, el] of iconEls) {
     el.setPointerCapture(e.pointerId);
 
     const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
       if (!moved && (Math.abs(ev.clientX - startX) > 5 || Math.abs(ev.clientY - startY) > 5)) {
         moved = true;
         el.classList.remove('is-pressing');
@@ -2523,14 +2551,20 @@ for (const [id, el] of iconEls) {
       }
     };
 
-    const onUp = () => {
+    const onUp = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
       el.classList.remove('is-pressing');
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerup', onUp);
       el.removeEventListener('pointercancel', onUp);
+      el.removeEventListener('lostpointercapture', onUp);
       const trashEl = iconEls.get('trash');
       trashEl?.classList.remove('is-drop-target');
 
+      if (ev.type !== 'pointerup') {
+        positionIcon(id, origLeft, origTop);
+        return;
+      }
       if (!moved) {
         openWindow(id, true);
         return;
@@ -2552,6 +2586,7 @@ for (const [id, el] of iconEls) {
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerup', onUp);
     el.addEventListener('pointercancel', onUp);
+    el.addEventListener('lostpointercapture', onUp);
   });
 }
 
@@ -2612,12 +2647,12 @@ stage.addEventListener('contextmenu', (e) => {
       { kind: 'item', label: 'Sound', onSelect: () => openWindow('sound', true) },
       { kind: 'item', label: 'Screen Saver', onSelect: () => openWindow('screensaver') },
       { kind: 'item', label: 'MacWeb', onSelect: () => openWindow('browser', true) },
-      ...(canDesktopFullscreen()
+      ...(canFullscreen()
         ? [
             { kind: 'sep' as const },
             {
               kind: 'item' as const,
-              label: isDesktopFullscreen() ? 'Exit Full Screen' : 'Full Screen',
+              label: isFullscreen() ? 'Exit Full Screen' : 'Full Screen',
               immediate: true,
               onSelect: () => toggleDesktopFullscreen(),
             },
@@ -2637,10 +2672,10 @@ stage.addEventListener('contextmenu', (e) => {
 });
 
 document.addEventListener('pointerdown', (e) => {
-  if (contextMenuEl && !contextMenuEl.contains(e.target as Node)) {
-    closeContextMenu();
-  }
-});
+  if (!(e.target instanceof Element)) return;
+  if (contextMenuEl && !contextMenuEl.contains(e.target)) closeAllMenus();
+  if (openMenu && !e.target.closest('.menu-wrap')) closeAllMenus();
+}, true);
 
 // ---- Clock ----------------------------------------------------------------
 
@@ -2746,10 +2781,9 @@ function handleHistoryLocation(): void {
     if (existing && existing.browser) {
       existing.shaded = false;
       existing.el.classList.remove('is-shaded');
+      // Activation syncs the hash, so restore the destination before it reads getUrl().
+      existing.browser.navigate(parsedBrowser.url, false, true);
       setActiveWindow('browser');
-      if (existing.browser.getUrl() !== parsedBrowser.url) {
-        existing.browser.navigate(parsedBrowser.url, false, true);
-      }
     } else {
       openWindow('browser', false, parsedBrowser.url, false);
     }
@@ -2771,7 +2805,8 @@ window.addEventListener('keydown', (e) => {
     finishBoot();
     return;
   }
-  if (e.target instanceof HTMLElement && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+  if (e.defaultPrevented) return;
+  if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.key !== 'Escape')) {
     return;
   }
   if (activeAlertEl) {
@@ -2793,7 +2828,7 @@ window.addEventListener('keydown', (e) => {
       contextMenuEl ??
       document.querySelector<HTMLElement>(`.menu-wrap[data-menu="${openMenu}"] .menu-dropdown`);
     if (menuEl) {
-      const items = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.menu-item:not(:disabled)'));
+      const items = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.menu-item:not(:disabled):not([hidden])'));
       if (items.length > 0) {
         e.preventDefault();
         const curIdx = items.indexOf(document.activeElement as HTMLButtonElement);
@@ -2816,7 +2851,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (activeId === 'calculator' && !openMenu && !contextMenuEl) {
     const calcWin = windows.find((w) => w.id === 'calculator');
-    if (calcWin?.calculator?.handleKeyDown(e)) return;
+    if (!calcWin?.shaded && calcWin?.calculator?.handleKeyDown(e)) return;
   }
   if (e.key === 'Escape') {
     if (openMenu || contextMenuEl) {
@@ -2834,10 +2869,10 @@ window.addEventListener('keydown', (e) => {
     }
     if (activeId) {
       const win = windows.find((w) => w.id === activeId);
-      const defaultBtn = win?.el.querySelector<HTMLButtonElement>('.s7-btn-default');
-      if (defaultBtn) {
+      const defaultBtn = win?.el.querySelector<HTMLButtonElement>('button.s7-btn-default');
+      if (defaultBtn && !win?.shaded) {
         e.preventDefault();
-        triggerButtonWithPress(defaultBtn, () => closeWindow(activeId!, true));
+        defaultBtn.click();
         return;
       }
     }
@@ -2857,9 +2892,11 @@ window.addEventListener('resize', () => {
     const vw = window.innerWidth;
     const vh = window.innerHeight - MENUBAR_H;
     for (const rec of windows) {
-      if (rec.id !== 'calculator' && rec.id !== 'sound') {
-        rec.w = Math.min(rec.w, Math.max(280, vw - 16));
-        rec.h = Math.min(rec.h, Math.max(180, vh - 16));
+      if (rec.id === 'sound') {
+        rec.w = defaultWindowSize('sound', vw, vh).w;
+      } else if (rec.id !== 'calculator') {
+        rec.w = vw <= 640 || rec.zoomed ? vw - 16 : Math.min(rec.w, vw - 16);
+        rec.h = rec.zoomed ? vh - 16 : Math.min(rec.h, Math.max(180, vh - 16));
       }
       rec.x = clamp(rec.x, 0, Math.max(0, vw - rec.w));
       rec.y = clamp(rec.y, 0, Math.max(0, vh - (rec.shaded ? 32 : rec.h)));

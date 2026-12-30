@@ -1,6 +1,6 @@
 // Authentic 1984–System 7 Macintosh Calculator Desk Accessory
 // Exact 18-key layout (Steve Jobs / Chris Espinosa), left-aligned wide '0',
-// bottom-aligned tall '=', instant 1-bit key inversion & 90ms keyboard flash.
+// bottom-aligned tall '=', instant 1-bit key inversion & 95ms keyboard flash.
 
 export type CalculatorController = {
   handleKeyDown: (e: KeyboardEvent) => boolean;
@@ -44,8 +44,10 @@ function formatNumber(n: number): string {
   if (abs !== 0 && (abs >= 1e11 || abs < 1e-6)) {
     return n.toExponential(4).replace(/\.?0+e/, 'e');
   }
-  const str = String(Number(n.toPrecision(10)));
-  return str.length > MAX_DIGITS ? n.toPrecision(8) : str;
+  // The keypad accepts 11 digits, including the least significant digit of an integer.
+  if (Number.isInteger(n)) return String(n);
+  const str = String(Number(n.toPrecision(MAX_DIGITS)));
+  return str.length > MAX_DIGITS + 1 ? n.toPrecision(8) : str;
 }
 
 export function buildCalculatorContent(): { root: HTMLElement; controller: CalculatorController } {
@@ -242,7 +244,7 @@ export function buildCalculatorContent(): { root: HTMLElement; controller: Calcu
     if (e.metaKey || e.ctrlKey || e.altKey) return false;
 
     const k = e.key;
-    if (k >= '0' && k <= '9') {
+    if (/^[0-9]$/.test(k)) {
       e.preventDefault();
       flashButton(k);
       inputDigit(k);

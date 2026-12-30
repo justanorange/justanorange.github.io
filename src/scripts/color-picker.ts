@@ -180,6 +180,7 @@ export function createRetroColorPicker(options: {
   valWrap.className = 's7-cp-val-wrap';
   valWrap.setAttribute('role', 'slider');
   valWrap.setAttribute('aria-label', 'Brightness');
+  valWrap.setAttribute('aria-orientation', 'vertical');
   valWrap.setAttribute('aria-valuemin', '0');
   valWrap.setAttribute('aria-valuemax', '100');
   valWrap.tabIndex = 0;
@@ -370,9 +371,8 @@ export function createRetroColorPicker(options: {
     }
     const [r, g, b] = hexToRgb(normalized);
     hsv = rgbToHsv(r, g, b);
-    colors[activeRole] = normalized;
-    renderState();
-    options.onChange(activeRole, normalized);
+    hexInput.value = normalized.toUpperCase();
+    emitCurrentColor();
   };
 
   hexInput.addEventListener('change', commitHexInput);
@@ -382,6 +382,7 @@ export function createRetroColorPicker(options: {
       commitHexInput();
     } else if (e.key === 'Escape') {
       e.preventDefault();
+      if (activeRole) hexInput.value = colors[activeRole].toUpperCase();
       hexInput.blur();
     }
   });

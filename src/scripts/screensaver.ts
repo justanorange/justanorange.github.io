@@ -1,8 +1,6 @@
-// macOS Sequoia "Macintosh"-inspired True Isometric LCD Pixel Screen Saver
-// True orthographic isometry (rotateX 54.7356deg, rotateZ -45deg), fast
-// supersampled LCD pixel-cell rendering (<2ms), 6 distinct shuffled views
-// (never repeating back-to-back), and silky 60fps GPU-composited linear glides.
+// Macro LCD screen saver with six shuffled scenes and off-axis glides.
 
+import { canFullscreen, isFullscreen, setFullscreen } from './fullscreen';
 import { CHICAGO_GLYPHS, type Bitmap } from './chicago-font.ts';
 
 type SaverPalette = { label: string; bg: string; ink: string };
@@ -26,7 +24,7 @@ const ALL_PALETTES: SaverPalette[] = [...LIGHT_PALETTES, ...DARK_PALETTES];
 
 const SCENE_W = 280;
 const SCENE_H = 200;
-const LCD_PITCH = 12; // ultra-macro 12px pitch (10.5px lit cell + 1.5px substrate gap)
+const LCD_PITCH = 12; // ultra-macro 12px pitch with a 1.2px substrate gap
 const SHOT_DURATION = 9.5;
 const FADE_SEC = 1.2;
 
@@ -788,46 +786,22 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
   let bag: number[] = [];
   let currentShot = 0;
 
-  const isReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const doc = document as Document & {
-    webkitFullscreenEnabled?: boolean;
-    webkitFullscreenElement?: Element | null;
-    webkitExitFullscreen?: () => Promise<void> | void;
-  };
-  const rootEl = document.documentElement as HTMLElement & {
-    webkitRequestFullscreen?: () => Promise<void> | void;
-  };
-
-  const canFullscreen = (): boolean =>
-    Boolean(
-      doc.fullscreenEnabled ||
-        doc.webkitFullscreenEnabled ||
-        rootEl.requestFullscreen ||
-        rootEl.webkitRequestFullscreen,
-    );
-
-  const isFullscreen = (): boolean => Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const isReduced = () => motion.matches;
 
   const toggleFullscreen = () => {
     if (!canFullscreen()) return;
-    if (isFullscreen()) {
+    const owner = overlay;
+    const enter = !isFullscreen();
+    enteredFullscreenBySaver = enter;
+    setFullscreen(enter).then(() => {
+      // The user can dismiss the saver while the browser is entering full screen.
+      if (enter && !overlay && isFullscreen()) return setFullscreen(false);
+    }).catch(() => {
+      if (owner !== overlay) return;
       enteredFullscreenBySaver = false;
-      try {
-        const res = doc.exitFullscreen ? doc.exitFullscreen() : doc.webkitExitFullscreen?.();
-        Promise.resolve(res).catch(() => {});
-      } catch {}
-    } else {
-      enteredFullscreenBySaver = true;
-      try {
-        const res = rootEl.requestFullscreen ? rootEl.requestFullscreen() : rootEl.webkitRequestFullscreen?.();
-        Promise.resolve(res).catch(() => {
-          enteredFullscreenBySaver = false;
-        });
-      } catch {
-        enteredFullscreenBySaver = false;
-      }
-    }
+      showHint('Full Screen is unavailable in this browser.');
+    });
   };
 
   const activePalette = (): SaverPalette => {
@@ -921,12 +895,20 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     if (!isReduced()) rafId = requestAnimationFrame(loop);
   };
 
+  const onMotionChange = () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    lastTs = 0;
+    rafId = isReduced() ? 0 : requestAnimationFrame(loop);
+    applyTransformAndOpacity();
+  };
+
   const cyclePalette = (dir: 1 | -1 = 1, viaTouch = false) => {
     if (!manualPalette) {
       const cur = activePalette();
       const idx = ALL_PALETTES.findIndex((p) => p.label === cur.label);
       manualPalette = true;
-      paletteIdx = (idx + dir + ALL_PALETTES.length) % ALL_PALETTES.length;
+      const start = idx < 0 && dir < 0 ? 0 : idx;
+      paletteIdx = (start + dir + ALL_PALETTES.length) % ALL_PALETTES.length;
     } else {
       paletteIdx = (paletteIdx + dir + ALL_PALETTES.length) % ALL_PALETTES.length;
     }
@@ -1040,6 +1022,7 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
 
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('resize', onResize);
+    motion.addEventListener('change', onMotionChange);
     document.addEventListener('fullscreenchange', onFullscreenChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenChange);
     if (!isReduced()) rafId = requestAnimationFrame(loop);
@@ -1057,15 +1040,13 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     }
     window.removeEventListener('keydown', onKeyDown, true);
     window.removeEventListener('resize', onResize);
+    motion.removeEventListener('change', onMotionChange);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
     if (enteredFullscreenBySaver && isFullscreen()) {
-      enteredFullscreenBySaver = false;
-      try {
-        const res = doc.exitFullscreen ? doc.exitFullscreen() : doc.webkitExitFullscreen?.();
-        Promise.resolve(res).catch(() => {});
-      } catch {}
+      void setFullscreen(false).catch(() => {});
     }
+    enteredFullscreenBySaver = false;
     overlay.remove();
     overlay = null;
     stageEl = null;

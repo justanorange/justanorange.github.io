@@ -39,7 +39,7 @@ export type BrowserBookmark = {
   label: string;
   url: string;
   embeddable: boolean;
-  pageId?: Exclude<PageId, 'display' | 'browser' | 'calculator' | 'sound'>;
+  pageId?: PageContent['id'];
   installCmd?: string;
   tagline?: string;
 };
