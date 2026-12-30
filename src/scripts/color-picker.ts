@@ -1,11 +1,11 @@
+import { trackPointer } from './ui/pointer';
+import { createColorWheel } from './display/wheel';
+import { hexToRgb, hsvToRgb, normalizeHexInput, rgbToHex, rgbToHsv, type HSV } from './ui/colors';
+import { clamp } from './ui/geometry';
+
 // Authentic Macintosh System 7 Color Picker (Color Wheel + Brightness Bar + Swatches + HEX)
 
 export type ColorRole = 'surface' | 'ink';
-
-type HSV = { h: number; s: number; v: number };
-
-const WHEEL_SIZE = 128;
-const WHEEL_RADIUS = WHEEL_SIZE / 2 - 2;
 
 // Authentic Macintosh System 7 16-color QuickDraw palette
 const CLASSIC_SWATCHES: Array<{ label: string; hex: string }> = [
@@ -27,64 +27,13 @@ const CLASSIC_SWATCHES: Array<{ label: string; hex: string }> = [
   { label: 'Black', hex: '#000000' },
 ];
 
-function clamp(v: number, lo: number, hi: number): number {
-  return Math.max(lo, Math.min(hi, v));
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  const safe = normalizeHexInput(hex) ?? '#000000';
-  const h = safe.slice(1);
-  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-}
-
-function rgbToHex(r: number, g: number, b: number): string {
-  const toHex = (n: number) => clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0');
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-}
-
-function rgbToHsv(r: number, g: number, b: number): HSV {
-  const rn = r / 255;
-  const gn = g / 255;
-  const bn = b / 255;
-  const max = Math.max(rn, gn, bn);
-  const min = Math.min(rn, gn, bn);
-  const d = max - min;
-  let h = 0;
-  if (d > 0) {
-    if (max === rn) h = ((gn - bn) / d) % 6;
-    else if (max === gn) h = (bn - rn) / d + 2;
-    else h = (rn - gn) / d + 4;
-    h *= 60;
-    if (h < 0) h += 360;
-  }
-  const s = max === 0 ? 0 : d / max;
-  return { h, s, v: max };
-}
-
-function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
-  const c = v * s;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = v - c;
-  let r = 0;
-  let g = 0;
-  let b = 0;
-  if (h < 60) [r, g, b] = [c, x, 0];
-  else if (h < 120) [r, g, b] = [x, c, 0];
-  else if (h < 180) [r, g, b] = [0, c, x];
-  else if (h < 240) [r, g, b] = [0, x, c];
-  else if (h < 300) [r, g, b] = [x, 0, c];
-  else [r, g, b] = [c, 0, x];
-  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
-}
-
-function normalizeHexInput(raw: string): string | null {
-  const clean = raw.trim().replace(/^#/, '');
-  if (/^[0-9a-fA-F]{6}$/.test(clean)) return `#${clean.toLowerCase()}`;
-  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
-    const [a, b, c] = clean.toLowerCase();
-    return `#${a}${a}${b}${b}${c}${c}`;
-  }
-  return null;
+function bindDrag(control: HTMLElement, pick: (event: PointerEvent) => void): void {
+  control.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    trackPointer(control, event, pick);
+    pick(event);
+  });
 }
 
 export type RetroColorPickerController = {
@@ -92,6 +41,7 @@ export type RetroColorPickerController = {
   sync: (surfaceHex: string, inkHex: string) => void;
 };
 
+/** Share a wheel between surface and ink. External sync never emits a user edit. */
 export function createRetroColorPicker(options: {
   onChange: (role: ColorRole, hex: string) => void;
   onToggle?: (isOpen: boolean) => void;
@@ -102,7 +52,6 @@ export function createRetroColorPicker(options: {
   let activeRole: ColorRole | null = null;
   let colors: Record<ColorRole, string> = { surface: '#ebe7dc', ink: '#262627' };
   let hsv: HSV = { h: 42, s: 0.06, v: 0.92 };
-  let wheelDrawn = false;
 
   // Role trigger buttons (Surface / Ink)
   const triggersRow = document.createElement('div');
@@ -163,17 +112,8 @@ export function createRetroColorPicker(options: {
   const mainRow = document.createElement('div');
   mainRow.className = 's7-cp-main';
 
-  // Classic Macintosh Color Wheel
-  const wheelWrap = document.createElement('div');
-  wheelWrap.className = 's7-cp-wheel-wrap';
-  const wheelCanvas = document.createElement('canvas');
-  wheelCanvas.className = 's7-cp-wheel';
-  wheelCanvas.width = WHEEL_SIZE;
-  wheelCanvas.height = WHEEL_SIZE;
-  const wheelCtx = wheelCanvas.getContext('2d');
-  const wheelCross = document.createElement('div');
-  wheelCross.className = 's7-cp-crosshair';
-  wheelWrap.append(wheelCanvas, wheelCross);
+  const wheel = createColorWheel();
+  const { wheelWrap } = wheel;
 
   // Vertical Brightness (Value) slider
   const valWrap = document.createElement('div');
@@ -242,38 +182,6 @@ export function createRetroColorPicker(options: {
   panel.append(panelHead, mainRow, swatchesEl);
   root.append(triggersRow, panel);
 
-  const drawWheel = () => {
-    if (!wheelCtx || wheelDrawn) return;
-    wheelDrawn = true;
-
-    const img = wheelCtx.createImageData(WHEEL_SIZE, WHEEL_SIZE);
-    const data = img.data;
-    const cx = WHEEL_SIZE / 2;
-    const cy = WHEEL_SIZE / 2;
-
-    for (let y = 0; y < WHEEL_SIZE; y++) {
-      for (let x = 0; x < WHEEL_SIZE; x++) {
-        const dx = x - cx;
-        const dy = y - cy;
-        const dist = Math.hypot(dx, dy);
-        const idx = (y * WHEEL_SIZE + x) * 4;
-        if (dist <= WHEEL_RADIUS + 0.5) {
-          const s = clamp(dist / WHEEL_RADIUS, 0, 1);
-          let angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-          if (angle < 0) angle += 360;
-          const [r, g, b] = hsvToRgb(angle, s, 1);
-          data[idx] = r;
-          data[idx + 1] = g;
-          data[idx + 2] = b;
-          data[idx + 3] = dist > WHEEL_RADIUS - 0.5 ? Math.round((WHEEL_RADIUS + 0.5 - dist) * 255) : 255;
-        } else {
-          data[idx + 3] = 0;
-        }
-      }
-    }
-    wheelCtx.putImageData(img, 0, 0);
-  };
-
   const emitCurrentColor = () => {
     if (!activeRole) return;
     const [r, g, b] = hsvToRgb(hsv.h, hsv.s, hsv.v);
@@ -284,69 +192,15 @@ export function createRetroColorPicker(options: {
     if (changed) options.onChange(activeRole, hex);
   };
 
-  const pickWheelAt = (clientX: number, clientY: number) => {
-    const rect = wheelCanvas.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const radius = (Math.min(rect.width, rect.height) / 2) * (WHEEL_RADIUS / (WHEEL_SIZE / 2));
-    const dx = clientX - cx;
-    const dy = clientY - cy;
-    const dist = Math.hypot(dx, dy);
-    const s = clamp(dist / Math.max(1, radius), 0, 1);
-    let angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-    if (angle < 0) angle += 360;
-    const nextV = hsv.v === 0 ? 0.5 : hsv.v;
-    hsv = { h: angle, s, v: nextV };
+  bindDrag(wheelWrap, (event) => {
+    hsv = wheel.pick(event.clientX, event.clientY, hsv.v);
     emitCurrentColor();
-  };
-
-  wheelWrap.addEventListener('pointerdown', (e) => {
-    if (!activeRole || (e.button !== 0 && e.pointerType === 'mouse')) return;
-    e.preventDefault();
-    try {
-      wheelWrap.setPointerCapture(e.pointerId);
-    } catch {}
-    pickWheelAt(e.clientX, e.clientY);
-
-    const onMove = (ev: PointerEvent) => pickWheelAt(ev.clientX, ev.clientY);
-    const onUp = () => {
-      wheelWrap.removeEventListener('pointermove', onMove);
-      wheelWrap.removeEventListener('pointerup', onUp);
-      wheelWrap.removeEventListener('pointercancel', onUp);
-      wheelWrap.removeEventListener('lostpointercapture', onUp);
-    };
-    wheelWrap.addEventListener('pointermove', onMove);
-    wheelWrap.addEventListener('pointerup', onUp);
-    wheelWrap.addEventListener('pointercancel', onUp);
-    wheelWrap.addEventListener('lostpointercapture', onUp);
   });
-
-  const pickValueAt = (clientY: number) => {
+  bindDrag(valWrap, ({ clientY }) => {
     const rect = valBar.getBoundingClientRect();
     const frac = clamp((clientY - rect.top) / Math.max(1, rect.height), 0, 1);
     hsv = { ...hsv, v: 1 - frac };
     emitCurrentColor();
-  };
-
-  valWrap.addEventListener('pointerdown', (e) => {
-    if (!activeRole || (e.button !== 0 && e.pointerType === 'mouse')) return;
-    e.preventDefault();
-    try {
-      valWrap.setPointerCapture(e.pointerId);
-    } catch {}
-    pickValueAt(e.clientY);
-
-    const onMove = (ev: PointerEvent) => pickValueAt(ev.clientY);
-    const onUp = () => {
-      valWrap.removeEventListener('pointermove', onMove);
-      valWrap.removeEventListener('pointerup', onUp);
-      valWrap.removeEventListener('pointercancel', onUp);
-      valWrap.removeEventListener('lostpointercapture', onUp);
-    };
-    valWrap.addEventListener('pointermove', onMove);
-    valWrap.addEventListener('pointerup', onUp);
-    valWrap.addEventListener('pointercancel', onUp);
-    valWrap.addEventListener('lostpointercapture', onUp);
   });
 
   valWrap.addEventListener('keydown', (e) => {
@@ -407,15 +261,7 @@ export function createRetroColorPicker(options: {
     const currentHex = colors[activeRole];
     const [r, g, b] = hexToRgb(currentHex);
     panelTitle.textContent = activeRole === 'surface' ? 'Surface Color' : 'Ink Color';
-
-    drawWheel();
-
-    // Position crosshair on wheel
-    const rad = (hsv.h * Math.PI) / 180;
-    const px = WHEEL_SIZE / 2 + Math.cos(rad) * hsv.s * WHEEL_RADIUS;
-    const py = WHEEL_SIZE / 2 + Math.sin(rad) * hsv.s * WHEEL_RADIUS;
-    wheelCross.style.left = `${(px / WHEEL_SIZE) * 100}%`;
-    wheelCross.style.top = `${(py / WHEEL_SIZE) * 100}%`;
+    wheel.draw(hsv);
 
     // Update brightness bar gradient & thumb
     const [fr, fg, fb] = hsvToRgb(hsv.h, hsv.s, 1);

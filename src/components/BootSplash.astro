@@ -1,0 +1,19 @@
+---
+import { BOOT_MAC_SVG, ICON_SVGS } from '../data/icons';
+---
+
+<div class="boot-splash is-phase-mac" id="boot-splash" role="status" aria-label="Starting desktop">
+  <div class="boot-happy-mac" aria-hidden="true" set:html={BOOT_MAC_SVG} />
+  <div class="boot-card">
+    <span class="boot-card-icon" aria-hidden="true" set:html={BOOT_MAC_SVG} />
+    <span class="boot-card-title">Hello.</span>
+    <div class="boot-progress" aria-hidden="true">
+      <div class="boot-progress-fill" id="boot-progress-fill"></div>
+    </div>
+  </div>
+  <div class="boot-extensions" id="boot-extensions" aria-hidden="true">
+    {(['kranz', 'floven', 'raylay', 'rmp', 'display', 'browser', 'screensaver'] as const).map((id) => (
+      <span class="boot-ext-icon" data-boot-ext={id} set:html={ICON_SVGS[id]} />
+    ))}
+  </div>
+</div>

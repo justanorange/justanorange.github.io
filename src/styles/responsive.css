@@ -1,0 +1,148 @@
+/* ---- Responsive -------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .menubar {
+    font-size: 13.5px;
+    padding: 0 6px;
+  }
+
+  .menu-trigger {
+    padding: 0 7px;
+    font-size: 13.5px;
+  }
+
+  .menu-hide-mobile {
+    display: none;
+  }
+
+  .s7-window:not(.s7-window--calculator):not(.s7-window--sound) {
+    min-width: calc(100vw - 16px);
+    max-height: calc(100dvh - var(--menubar-h) - 16px);
+  }
+
+  .s7-window-body {
+    padding: 14px 14px 18px;
+  }
+
+  .s7-trash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .s7-browser-fallback {
+    padding: 12px;
+  }
+
+  .s7-home-page {
+    padding: 16px 14px;
+  }
+
+  .s7-browser-toolbar {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .s7-browser-form {
+    min-width: 0;
+  }
+
+  .s7-browser-loc-label {
+    display: none;
+  }
+
+  .s7-browser-nav-btn {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .s7-browser-url {
+    height: 28px;
+    padding: 0 6px;
+  }
+
+  .s7-browser-toolbar .s7-browser-ext {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .s7-browser-toolbar .s7-browser-ext span {
+    display: none;
+  }
+
+  .s7-browser-toolbar .s7-browser-ext svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .s7-browser-bm {
+    padding: 4px 10px;
+  }
+
+  .s7-screensaver-hint {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .display-custom {
+    grid-template-columns: 1fr;
+  }
+
+  .s7-cp-wheel-wrap {
+    flex: 0 0 112px;
+    width: 112px;
+    height: 112px;
+  }
+
+  .s7-cp-val-wrap {
+    height: 112px;
+  }
+
+  .boot-card {
+    flex-direction: column;
+    text-align: center;
+    font-size: 17px;
+  }
+
+  .boot-extensions {
+    left: 16px;
+    right: 16px;
+    bottom: 18px;
+    justify-content: center;
+    gap: 8px;
+  }
+}
+
+@media (max-height: 440px) {
+  .s7-browser-fallback {
+    padding: 12px;
+  }
+
+  .boot-card {
+    padding: 18px 24px 16px;
+    margin-bottom: 24px;
+  }
+
+  .boot-extensions {
+    bottom: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s7-window {
+    transition: none;
+  }
+
+  .s7-screensaver-hint {
+    transition: none;
+  }
+
+  .s7-alert-box.is-shake,
+  .s7-progress-fill,
+  .menu-item.is-blinking {
+    animation: none;
+  }
+}

@@ -1,0 +1,86 @@
+/* ---- Preview (photo.jpg) Window ---------------------------------------- */
+
+.s7-window--photo {
+  min-width: 300px;
+  min-height: min(320px, calc(100dvh - var(--menubar-h) - 16px));
+}
+
+.s7-photo-viewer {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+.s7-photo-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--ink);
+  background: var(--surface);
+}
+
+.s7-photo-modes {
+  display: inline-flex;
+  border: 1px solid var(--ink);
+}
+
+.s7-photo-mode {
+  padding: 3px 10px;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.s7-photo-mode + .s7-photo-mode {
+  border-left: 1px solid var(--ink);
+}
+
+.s7-photo-mode.is-active {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.s7-photo-info {
+  font-family: var(--ui-font);
+  font-size: 11.5px;
+  opacity: 0.78;
+}
+
+.s7-photo-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--desktop);
+  overflow: hidden;
+  container-type: size;
+}
+
+.s7-photo-canvas,
+.s7-photo-img {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  object-fit: cover;
+  border: 1px solid var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
+  display: block;
+}
+
+.s7-photo-canvas {
+  image-rendering: pixelated;
+}
+
+.s7-photo-canvas[hidden],
+.s7-photo-img[hidden] {
+  display: none;
+}

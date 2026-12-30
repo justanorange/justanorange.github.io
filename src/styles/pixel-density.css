@@ -1,0 +1,44 @@
+/* Fractional DPI displays (Windows 125%, 150%, 175%, 225%, 250%):
+   snap repeating 1px patterns to multiples of 4px so lines stay uniform
+   and never merge across subpixel boundaries. */
+@media (min-resolution: 1.05dppx) and (max-resolution: 1.95dppx),
+  (min-resolution: 2.05dppx) and (max-resolution: 2.95dppx) {
+  .desktop-stage,
+  .boot-splash {
+    background-size: 8px 8px;
+    background-position: 0 0, 4px 4px;
+  }
+
+  .s7-titlebar {
+    flex: 0 0 26px;
+    height: 26px;
+  }
+
+  .s7-window.is-active .s7-titlebar::before {
+    top: 4px;
+    height: 17px;
+    background-image:
+      linear-gradient(var(--ink), var(--ink)),
+      linear-gradient(var(--ink), var(--ink)),
+      linear-gradient(var(--ink), var(--ink)),
+      linear-gradient(var(--ink), var(--ink)),
+      linear-gradient(var(--ink), var(--ink));
+    background-size: 100% 1px;
+    background-position: 0 0, 0 4px, 0 8px, 0 12px, 0 16px;
+    background-repeat: no-repeat;
+  }
+
+  .s7-win-btn {
+    top: 4px;
+    width: 17px;
+    height: 17px;
+  }
+
+  .s7-window-meta::after {
+    bottom: 2px;
+  }
+
+  .boot-card::before {
+    inset: 4px;
+  }
+}

@@ -1,0 +1,18 @@
+---
+import { DESKTOP_ITEMS } from '../data/desktop';
+import { ICON_SVGS } from '../data/icons';
+---
+
+<main class="desktop-icons" id="desktop-icons" aria-label="Desktop icons">
+  {DESKTOP_ITEMS.map((item) => (
+    <button
+      type="button"
+      class="desktop-icon"
+      data-icon-id={item.id}
+      aria-label={item.label}
+    >
+      <span class="desktop-icon-art" aria-hidden="true" set:html={ICON_SVGS[item.id]} />
+      <span class="desktop-icon-label">{item.label}</span>
+    </button>
+  ))}
+</main>

@@ -1,0 +1,152 @@
+/* ---- MacWeb 1.1 Home Start Page (about:home) --------------------------- */
+
+.s7-home-page {
+  width: min(680px, 100%);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
+  padding: 22px 24px;
+}
+
+.s7-home-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.s7-home-globe {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+}
+
+.s7-home-globe svg {
+  width: 40px;
+  height: 40px;
+  display: block;
+}
+
+.s7-home-title {
+  font-family: var(--ui-font);
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.s7-home-sub {
+  font-size: 13px;
+  opacity: 0.78;
+  margin-top: 2px;
+}
+
+.s7-home-hr {
+  border: 0;
+  border-top: 1px solid var(--ink);
+  margin: 14px 0;
+}
+
+.s7-home-section {
+  font-family: var(--ui-font);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+}
+
+.s7-home-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.s7-home-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 11px;
+  text-align: left;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
+  cursor: pointer;
+}
+
+.s7-home-item:hover,
+.s7-home-item:focus-visible {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.s7-home-item:active {
+  transform: translate(1px, 1px);
+  box-shadow: var(--shadow-sm) var(--shadow-sm) 0 var(--ink);
+}
+
+.s7-home-logo {
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  flex: 0 0 auto;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.s7-home-item:hover .s7-home-logo,
+.s7-home-item:focus-visible .s7-home-logo {
+  --surface: var(--theme-ink);
+  --ink: var(--theme-surface);
+}
+
+.s7-home-logo svg {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+.s7-home-meta {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.s7-home-name {
+  font-family: var(--ui-font);
+  font-size: 15px;
+  line-height: 1.15;
+}
+
+.s7-home-desc {
+  font-size: 13.5px;
+  line-height: 1.25;
+  opacity: 0.88;
+}
+
+.s7-home-url {
+  font-family: var(--mono-font);
+  font-size: 12px;
+  margin-top: 2px;
+  opacity: 0.68;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.s7-home-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .s7-home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

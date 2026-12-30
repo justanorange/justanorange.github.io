@@ -1,5 +1,4 @@
 import {
-  MOUSE_LEVELS,
   previewSound,
   resetSoundSettings,
   setKeyboardSound,
@@ -7,6 +6,7 @@ import {
   setVolume,
   soundSettings,
 } from './sound';
+import { MOUSE_LEVELS } from './sound/synthesis';
 
 // Map the eight System 7 detents (0..7) onto the stored gain scale (0..10).
 const VOLUME_STEPS = [0, 1, 2, 3, 4, 6, 8, 10];
@@ -74,7 +74,8 @@ function bindScale(scale: HTMLElement) {
   });
 }
 
-export function syncSoundPanel(root: HTMLElement) {
+/** Map stored gain to the next supported detent without playing a preview. */
+export function syncSoundPanel(root: HTMLElement): void {
   const settings = soundSettings();
   root.querySelector<HTMLInputElement>('[name="keyboard"]')!.checked = settings.keyboard;
   const volume = root.querySelector<HTMLInputElement>('[name="volume"]')!;
@@ -86,7 +87,8 @@ export function syncSoundPanel(root: HTMLElement) {
   positionThumb(mouse);
 }
 
-export function buildSoundPanel(close: () => void) {
+/** Preview each new detent after applying its level to the mixer. */
+export function buildSoundPanel(close: () => void): HTMLElement {
   const panel = document.createElement('div');
   panel.className = 's7-sound-panel';
   panel.innerHTML = `
@@ -124,7 +126,7 @@ export function buildSoundPanel(close: () => void) {
   panel.querySelector('[data-defaults]')!.addEventListener('click', (event) => {
     resetSoundSettings();
     syncSoundPanel(panel);
-    if ((event as MouseEvent).detail > 0) previewSound(true);
+    if (event instanceof MouseEvent && event.detail > 0) previewSound(true);
   });
   panel.querySelector('[data-close]')!.addEventListener('click', close);
   return panel;

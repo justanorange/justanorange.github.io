@@ -1,6 +1,6 @@
 # Vladimir Lobas — Classic Macintosh Portfolio
 
-Personal portfolio built with **Astro**, vanilla **TypeScript**, and **CSS**, inspired by the **1984 Macintosh (System 1)** 1-bit visual aesthetic enhanced with classic **System 6–7.5** desktop ergonomics (~37 kB gzipped client bundle, zero UI frameworks, zero external audio files).
+Personal portfolio built with **Astro**, vanilla **TypeScript**, and **CSS**, inspired by the **1984 Macintosh (System 1)** 1-bit visual aesthetic enhanced with classic **System 6–7.5** desktop ergonomics (~40 kB gzipped client bundle, zero UI frameworks, zero external audio files).
 
 Live at [justanorange.github.io](https://justanorange.github.io).
 
@@ -10,14 +10,14 @@ Live at [justanorange.github.io](https://justanorange.github.io).
 
 Early Macintosh versions evolved from strict 1-bit black-and-white graphics (**System 1**, 1984) toward 8-bit color and shaded 3D chrome (**System 7.5**, 1994). Because this portfolio is built around a **strict 2-tone palette** (`--surface` + `--ink`) that can be freely recolored or switched to dark mode at any time, it intentionally combines:
 
-- **1984 System 1 visual DNA:** pure 1-bit monochrome graphics with zero gray halftones, 6-stripe active titlebars (blank when inactive), edge-to-edge 1-bit alternating-pixel menu separators, 4 rounded Macintosh screen corners, `ChicagoFLF` UI typography (preloaded with `font-display: block` to prevent fallback flashes), and the original 18-key Calculator Desk Accessory.
-- **System 6–7.5 desktop ergonomics:** standalone Control Panels (`Display`, `Sound`), live menubar clock (click to toggle date), **WindowShade** (double-click any titlebar to collapse it), Zoom box, contextual menus, and an embedded **MacWeb** browser.
+- **1984 System 1 visual DNA:** pure 1-bit monochrome graphics with zero gray halftones, 6-stripe active titlebars (blank when inactive), edge-to-edge 1-bit alternating-pixel menu separators, 4 rounded Macintosh screen corners, `ChicagoFLF` UI typography (preloaded with `font-display: block` and scoped to Latin/symbols via `unicode-range`, paired with self-hosted `Play Bold` SIL OFL for Cyrillic), 1-bit inverted text selection (`::selection`), and the original 18-key Calculator Desk Accessory.
+- **System 6–7.5 desktop ergonomics:** standalone Control Panels (`Display`, `Sound`), live menubar clock (click to toggle date), **WindowShade** (double-click any titlebar to collapse it), Zoom box, contextual menus, and an embedded **Web** browser.
 
 ### Icon Provenance & Choices
 Every desktop and system icon is drawn as a **clean 1-bit (2-tone) geometric SVG vector** (`--surface` + `--ink`, zero gray halftones) so the entire set shares one crisp line weight and adapts cleanly to every color preset and dark theme:
 - **Classic 1984–1988 silhouettes** distilled into minimal 1-bit vectors: **Happy Mac** (1984 compact Macintosh with rounded CRT, Susan Kare L-nose, and floppy slot), **Trash** (1984 straight-walled Susan Kare Trash Can with 4 vertical ribs), and **Sound** (System 6 Control Panel speaker with radiating waves).
-- **Crafted 1-bit icons** in the same minimal grammar for concepts that didn't exist in 1984: **Display** (1-bit CRT monitor), **Screen Saver** (*After Dark* starry night tile), **MacWeb** (1-bit spiderweb globe), **About Me** (1-bit profile card), **photo.jpg** (1-bit dog-eared PICT document), and the 16×16 **Mini Happy Mac** window-switcher icon in the menu bar.
-- **Project logos:** pure 2-tone adaptations of **Kranz**, **Floven**, **Raylay** (preserving the original diagonal top-cut into the `R` counter, including in the LCD Screen Saver bitmap), and **RMP**, ensuring clean `--surface ↔ --ink` hover inversion inside MacWeb cards.
+- **Crafted 1-bit icons** in the same minimal grammar for concepts that didn't exist in 1984: **Display** (1-bit CRT monitor), **Screen Saver** (*After Dark* starry night tile), **Web** (1-bit spiderweb globe), **About Me** (1-bit profile card), **photo.jpg** (1-bit dog-eared PICT document), and the 16×16 **Mini Happy Mac** window-switcher icon in the menu bar.
+- **Project logos:** pure 2-tone adaptations of **Kranz**, **Floven**, **Raylay** (preserving the original diagonal top-cut into the `R` counter, including in the LCD Screen Saver bitmap), and **RMP**, ensuring clean `--surface ↔ --ink` hover inversion inside Web cards.
 
 ---
 
@@ -31,7 +31,7 @@ Every desktop and system icon is drawn as a **clean 1-bit (2-tone) geometric SVG
 - **Boot sequence & Easter eggs:** 1984 Happy Mac → `Hello.` startup card with marching extension icons (click or press any key to skip), interactive Trash with un-openable legacy files and classic stop alerts.
 
 ### Procedural Sound Engine (Web Audio API)
-Every sound is synthesized in real time via Web Audio API with zero audio files (`src/scripts/sound.ts`):
+Every sound is synthesized in real time via Web Audio API with zero audio files (`src/scripts/sound.ts` and `src/scripts/sound/`):
 - **Per-key mechanical keyboard synthesizer:**
   - Every physical key (`KeyboardEvent.code`) gets a deterministic acoustic fingerprint via an `FNV-1a` seeded PRNG so each key keeps its own unique pitch, damping, and subtle level across visits and keyboard layouts.
   - Five physical keycap classes — `letter`, `control`, `shift`, `enter`, and `space` — model keycap size and stabilizer mechanics: wide keys add hollow cavity resonance and stabilizer wire shimmer, while `Space` adds a deeper body and staggered two-end return on key release.
@@ -48,14 +48,18 @@ Every sound is synthesized in real time via Web Audio API with zero audio files 
 
 ### Isometric Macro LCD Screen Saver (`src/scripts/screensaver.ts`)
 - Renders a `280 × 200` 1-bit framebuffer using the real **Chicago 12pt bitmap font** (`src/scripts/chicago-font.ts`, extracted from `Chicago-12.bdf`) into a supersampled macro LCD grid with physical pixel gaps and soft drop shadows on the reflector substrate.
-- **6 shuffled scenes** showcasing live portfolio windows (`Kranz`, `Floven`, `Raylay`, `RMP`, `MacWeb 1.1`, `Display`, `Calculator`, `Clock`, `Hello.`), gliding off-axis at 60 fps on GPU-composited transforms.
+- **6 shuffled scenes** showcasing live portfolio windows (`Kranz`, `Floven`, `Raylay`, `RMP`, `Web 1.0`, `Display`, `Calculator`, `Clock`, `Hello.`), gliding off-axis at 60 fps on GPU-composited transforms.
 - **Viewport-aware scaling:** adapts to portrait and landscape screens (including 360px mobile) while guaranteeing full rotated-canvas coverage during the entire glide.
 - **Controls:**
   - Desktop: `Space` or `C` cycles 9 authentic LCD palettes (Paper, Classic LCD, Bondi, Solarized, Game Boy, Midnight, Amber, Forest, CRT Blue); `F` toggles Full Screen (works on any keyboard layout via `e.code`); click or `Esc` exits.
   - Touch: horizontal swipe cycles palettes, tap returns to the desktop.
 
 ### Built-in Apps & Control Panels
-- **MacWeb 1.1 (`#browser`):** embedded browser with history stack, URL bar, project bookmarks, live iframe previews, automatic live GitHub `README.md` Markdown/GFM table renderer for non-embeddable repos, barber-pole loading indicator, classic dithered scrollbars, and a compact single-row mobile toolbar.
+- **Web 1.0 (`#browser`):** embedded browser with history stack, mobile-friendly URL bar (`inputMode="url"`, no auto-capitalization, auto-blur on submit), project bookmarks, barber-pole loading indicator, classic dithered scrollbars, and a compact single-row mobile toolbar. Supports four rendering modes without a backend:
+  - **Live `<iframe>` previews** for configured project hosts and `*.github.io` pages (`Kranz`, `Floven`, `Raylay`).
+  - **GitHub `README.md` sheet** for `github.com/<owner>/<repo>` links (including `RMP`), fetched directly from `raw.githubusercontent.com` and rendered as a centered `880px` 1-bit Markdown/GFM document.
+  - **Universal Web Reader** for arbitrary external websites via [`defuddle.md`](https://defuddle.md) (CORS-enabled Markdown extraction): parses YAML frontmatter, strips inline `<svg>`/`<style>`/`<script>` blocks, collapses multi-line card links, renders full-bleed inside the browser window, navigates clicked links in-place, caches up to 30 pages per session, and falls back to an `External Site` card on timeout/errors.
+  - **Retro Google! (1998)** page for `google.com`, opening search queries in a new tab.
 - **Display Control Panel (`#display`):** Light/Dark mode, 8 presets, `localStorage` persistence, and a custom **Color Picker** (`src/scripts/color-picker.ts`) with a `<canvas>` Color Wheel, Brightness slider, editable HEX/RGB readout, and the classic 16-color QuickDraw swatch table.
 - **1-bit Atkinson Dithering (`src/scripts/dither.ts`):** real 1984 Bill Atkinson error-diffusion dithering for the `About Me` portrait and the resizable `photo.jpg` Preview window (`Mono` / `Color` toggle), automatically adapting to light and dark themes without inverting faces.
 - **Calculator Desk Accessory (`#calculator`):** classic 18-key `rDocProc` rounded Macintosh calculator with full keyboard input, copy (`Cmd/Ctrl+C`), and 95ms key inversion flash (`src/scripts/calculator.ts`).
@@ -70,20 +74,30 @@ Every sound is synthesized in real time via Web Audio API with zero audio files 
 
 ```text
 src/
-├── data/pages.ts           # Portfolio content, presets, bookmarks, 1-bit SVG icons
+├── components/             # MenuBar, DesktopIcons and BootSplash
+├── data/                   # Page copy, desktop items, bookmarks, SVGs and palettes
 ├── layouts/SystemLayout.astro
-├── pages/index.astro       # Menu bar, desktop icons, windows layer, boot splash
+├── pages/index.astro       # Static desktop shell and client entry
 ├── scripts/
-│   ├── desktop.ts          # Window manager, menus, MacWeb, Display, Trash, routing
-│   ├── sound.ts            # Procedural keyboard & 3-button mouse Web Audio synthesizer
-│   ├── sound-panel.ts      # Classic Sound Control Panel UI
-│   ├── screensaver.ts      # Isometric macro LCD Screen Saver
-│   ├── chicago-font.ts     # Authentic Chicago-12 bitmap font glyphs
-│   ├── color-picker.ts     # Classic Color Wheel + QuickDraw 16-color picker
-│   ├── calculator.ts       # 1984 Macintosh Calculator Desk Accessory
-│   └── dither.ts           # Bill Atkinson 1-bit error-diffusion dithering
-└── styles/system.css       # Classic Macintosh theme, responsive layout, fractional DPI
+│   ├── desktop.ts          # Connect document handlers and start boot
+│   ├── desktop/            # Routing, keyboard, icons, menus, clock and viewport
+│   ├── windows/            # Stack, frame, geometry, gestures and content lifecycle
+│   ├── apps/               # Portfolio pages, photo viewer and Trash
+│   ├── macweb/             # Navigation, toolbar, pages, reader and Markdown
+│   ├── display/            # Appearance, palette persistence and color wheel
+│   ├── calculator/         # Arithmetic and repeated-equals state
+│   ├── screensaver/        # Sprites, scenes, framebuffer and LCD renderer
+│   ├── sound/              # Preferences, stroke synthesis and audio mixing
+│   ├── ui/                 # Shared controls, pointer capture, motion and colors
+│   └── chicago-font.ts     # Generated Chicago 12pt glyph data
+└── styles/system.css       # Ordered imports, ending with responsive and DPI overrides
 ```
+
+Astro renders the shell once. The desktop entry installs document-wide handlers once per page load. Restart replays the boot sequence without registering another set of handlers.
+
+The window manager owns application lifetimes. When adding a window, mount its content in `windows/content.ts` and release any observers, timers or requests in `windows/manager.ts`. Applications receive window commands through callbacks so they can open related pages without importing the manager.
+
+Web previews configured hosts in frames and reads GitHub repository READMEs directly. For other websites, Reader sends the destination URL to `defuddle.md` to retrieve Markdown. The reader cache belongs to the open Web window.
 
 ---
 

@@ -1,0 +1,133 @@
+/* ---- Boot Splash ------------------------------------------------------- */
+
+.boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--desktop);
+  background-image:
+    linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--ink) 5.5%, transparent) 25%,
+      transparent 25%,
+      transparent 75%,
+      color-mix(in srgb, var(--ink) 5.5%, transparent) 75%
+    ),
+    linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--ink) 5.5%, transparent) 25%,
+      transparent 25%,
+      transparent 75%,
+      color-mix(in srgb, var(--ink) 5.5%, transparent) 75%
+    );
+  background-size: 6px 6px;
+  background-position: 0 0, 3px 3px;
+  cursor: pointer;
+}
+
+.boot-splash[hidden] {
+  display: none;
+}
+
+.boot-splash.is-phase-mac .boot-card {
+  display: none;
+}
+
+.boot-splash:not(.is-phase-mac) .boot-happy-mac {
+  display: none;
+}
+
+.boot-happy-mac {
+  margin-bottom: 36px;
+}
+
+.boot-happy-mac svg {
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+
+.boot-card {
+  position: relative;
+  width: min(360px, calc(100vw - 32px));
+  padding: 26px 32px 22px;
+  margin-bottom: 36px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--ui-font);
+}
+
+.boot-card::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 2px solid var(--ink);
+  pointer-events: none;
+}
+
+.boot-card-icon svg {
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+
+.boot-card-title {
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+
+.boot-progress {
+  width: min(210px, 100%);
+  height: 10px;
+  margin-top: 8px;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  padding: 1px;
+}
+
+.boot-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--ink);
+}
+
+/* Classic System 7 extension icons marching across the bottom-left during boot */
+.boot-extensions {
+  position: fixed;
+  left: 22px;
+  bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.boot-ext-icon {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+}
+
+.boot-ext-icon.is-loaded {
+  visibility: visible;
+}
+
+.boot-ext-icon svg {
+  width: 32px;
+  height: 32px;
+  display: block;
+}

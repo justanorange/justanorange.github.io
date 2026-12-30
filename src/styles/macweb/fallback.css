@@ -1,0 +1,97 @@
+.s7-reader-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.s7-reader-logo {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+}
+
+.s7-reader-logo svg {
+  width: 40px;
+  height: 40px;
+  display: block;
+}
+
+.s7-reader-title {
+  font-family: var(--ui-font);
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.s7-reader-url {
+  font-family: var(--body-font);
+  font-size: 12px;
+  opacity: 0.72;
+  word-break: break-all;
+}
+
+.s7-reader-lead {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.s7-reader-cmd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  margin-bottom: 12px;
+  border: 1px solid var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  font-family: var(--mono-font);
+  font-size: 12.5px;
+}
+
+.s7-reader-cmd code {
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.s7-reader-copy {
+  flex: 0 0 auto;
+  padding: 2px 9px;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.s7-reader-copy:active {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.s7-reader-list {
+  margin: 0 0 16px;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.s7-reader-list li {
+  margin-bottom: 5px;
+}
+
+.s7-reader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.s7-reader-actions a.s7-btn {
+  display: inline-block;
+  text-decoration: none;
+}

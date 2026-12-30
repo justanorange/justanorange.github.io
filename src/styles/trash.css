@@ -1,0 +1,61 @@
+/* ---- Trash Finder Icon View -------------------------------------------- */
+
+.s7-trash-body {
+  padding: 14px 16px 18px;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.s7-trash-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 6px;
+  padding: 10px 4px 6px;
+}
+
+.s7-trash-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.s7-trash-icon-art {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.s7-trash-icon:active .s7-trash-icon-art {
+  filter: brightness(0.75) contrast(1.3);
+}
+
+.s7-trash-icon-label {
+  font-family: var(--ui-font);
+  font-size: 12.5px;
+  line-height: 1.2;
+  padding: 1px 4px;
+  text-align: center;
+  word-break: break-word;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.s7-trash-icon:focus-visible {
+  outline: 2px dotted var(--ink);
+  outline-offset: 2px;
+}
+
+.s7-trash-icon.is-selected .s7-trash-icon-label,
+.s7-trash-icon:active .s7-trash-icon-label,
+.s7-trash-icon:focus-visible .s7-trash-icon-label {
+  background: var(--ink);
+  color: var(--surface);
+}

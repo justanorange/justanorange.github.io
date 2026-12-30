@@ -1,0 +1,102 @@
+---
+import { MENU_ICONS } from '../data/icons';
+---
+
+<header class="menubar" id="menubar" role="menubar" aria-label="Macintosh menu bar">
+  <div class="menubar-left">
+    <div class="menu-wrap" data-menu="apple">
+      <button
+        type="button"
+        class="menu-trigger menu-trigger-icon"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-label="System menu"
+        set:html={MENU_ICONS.orange}
+      />
+      <div class="menu-dropdown" role="menu" hidden>
+        <button type="button" class="menu-item" role="menuitem" data-action="open-page" data-page="about">About Me</button>
+        <hr class="menu-sep" />
+        <button type="button" class="menu-item" role="menuitem" data-action="calculator">Calculator</button>
+        <button type="button" class="menu-item" role="menuitem" data-action="display">Display</button>
+        <button type="button" class="menu-item" role="menuitem" data-action="sound">Sound</button>
+        <button type="button" class="menu-item" role="menuitem" data-action="browser">Web</button>
+        <hr class="menu-sep" data-fullscreen-only />
+        <button type="button" class="menu-item" role="menuitem" data-action="fullscreen" data-fullscreen-only>Full Screen</button>
+      </div>
+    </div>
+
+    <div class="menu-wrap" data-menu="file">
+      <button type="button" class="menu-trigger" aria-haspopup="true" aria-expanded="false">File</button>
+      <div class="menu-dropdown" role="menu" hidden>
+        <button type="button" class="menu-item" role="menuitem" data-action="open-selected">
+          <span>Open</span>
+          <span class="menu-item-kbd">Return</span>
+        </button>
+        <button type="button" class="menu-item" role="menuitem" data-action="preview-active">
+          <span>Preview in Web</span>
+        </button>
+        <hr class="menu-sep" />
+        <button type="button" class="menu-item" role="menuitem" data-action="close-window">
+          <span>Close Window</span>
+          <span class="menu-item-kbd">Esc</span>
+        </button>
+        <button type="button" class="menu-item" role="menuitem" data-action="close-all">Close All</button>
+      </div>
+    </div>
+
+    <div class="menu-wrap" data-menu="projects">
+      <button type="button" class="menu-trigger" aria-haspopup="true" aria-expanded="false">Projects</button>
+      <div class="menu-dropdown" role="menu" hidden>
+        <button type="button" class="menu-item" role="menuitem" data-action="open-page" data-page="kranz">Kranz</button>
+        <button type="button" class="menu-item" role="menuitem" data-action="open-page" data-page="floven">Floven</button>
+        <button type="button" class="menu-item" role="menuitem" data-action="open-page" data-page="raylay">Raylay</button>
+        <button type="button" class="menu-item" role="menuitem" data-action="open-page" data-page="rmp">RMP</button>
+        <hr class="menu-sep" />
+        <button type="button" class="menu-item" role="menuitem" data-action="browser">Browse Live Sites</button>
+      </div>
+    </div>
+
+    <div class="menu-wrap menu-hide-mobile" data-menu="view">
+      <button type="button" class="menu-trigger" aria-haspopup="true" aria-expanded="false">View</button>
+      <div class="menu-dropdown" role="menu" hidden>
+        <button type="button" class="menu-item" role="menuitem" data-action="clean-up">Clean Up Desktop</button>
+        <button type="button" class="menu-item" role="menuitem" data-action="tile-windows">Tile Open Windows</button>
+        <hr class="menu-sep" data-fullscreen-only />
+        <button type="button" class="menu-item" role="menuitem" data-action="fullscreen" data-fullscreen-only>Full Screen</button>
+      </div>
+    </div>
+
+    <div class="menu-wrap menu-hide-mobile" data-menu="special">
+      <button type="button" class="menu-trigger" aria-haspopup="true" aria-expanded="false">Special</button>
+      <div class="menu-dropdown" role="menu" hidden>
+        <button type="button" class="menu-item" role="menuitem" data-action="screensaver">Screen Saver</button>
+        <button type="button" class="menu-item" role="menuitem" data-action="empty-trash">Empty Trash...</button>
+        <hr class="menu-sep" />
+        <button type="button" class="menu-item" role="menuitem" data-action="restart">Restart</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="menubar-right">
+    <button
+      type="button"
+      class="menu-trigger menu-trigger-icon menu-sound"
+      id="menu-sound"
+      title="Sound: Off (click to open Sound)"
+      aria-label="Sound settings (currently muted)"
+      set:html={MENU_ICONS.speakerOff}
+    />
+    <button type="button" class="menu-trigger menu-clock" id="menu-clock" title="Click to show date">12:00 PM</button>
+    <div class="menu-wrap menu-hide-mobile" data-menu="appmenu">
+      <button
+        type="button"
+        class="menu-trigger menu-trigger-icon"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-label="Open windows"
+        set:html={MENU_ICONS.appSwitcher}
+      />
+      <div class="menu-dropdown menu-dropdown--right" id="appmenu-dropdown" role="menu" hidden></div>
+    </div>
+  </div>
+</header>

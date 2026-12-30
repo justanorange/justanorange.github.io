@@ -1,0 +1,176 @@
+/* ---- Classic Macintosh System 7 Calculator Desk Accessory (rDocProc) --- */
+
+.s7-window--calculator {
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  box-shadow: none;
+  padding: 0 3px 3px 1px;
+  overflow: hidden;
+  min-width: 174px;
+  min-height: 274px;
+}
+
+.s7-window--calculator.is-shaded {
+  min-height: 0;
+  height: 28px !important;
+  padding-bottom: 2px;
+}
+
+.s7-window--calculator.is-shaded .s7-calc-body {
+  display: none;
+}
+
+.s7-window--calculator .s7-titlebar {
+  height: 25px;
+  background: var(--ink);
+  border-bottom: 0;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.s7-window--calculator .s7-titlebar::before {
+  display: none;
+}
+
+.s7-window--calculator .s7-title {
+  background: transparent;
+  color: var(--surface);
+  padding: 0;
+  flex: 1 1 auto;
+  text-align: center;
+  margin-right: 12px;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+
+.s7-window--calculator .s7-close {
+  position: static;
+  transform: none;
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  background: var(--ink);
+  border: 1px solid var(--surface);
+  box-shadow: none;
+}
+
+.s7-window--calculator .s7-close::before,
+.s7-window--calculator .s7-close::after {
+  display: none;
+}
+
+.s7-window--calculator .s7-close:active,
+.s7-window--calculator .s7-close.is-bursting {
+  background: var(--surface);
+}
+
+.s7-window--calculator:not(.is-active) .s7-titlebar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--ink);
+  margin-top: 1px;
+  border-radius: 8px 8px 0 0;
+}
+
+.s7-window--calculator:not(.is-active) .s7-title {
+  color: var(--ink);
+  opacity: 0.55;
+}
+
+.s7-window--calculator:not(.is-active) .s7-close {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.s7-window--calculator.is-active .s7-close:focus-visible {
+  outline: 2px dotted var(--surface);
+  outline-offset: 2px;
+}
+
+.s7-window--calculator:not(.is-active) .s7-calc-body {
+  border-radius: 0 0 7px 7px;
+}
+
+.s7-calc-body {
+  flex: 1 1 auto;
+  border-radius: 7px;
+  padding: 11px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(circle 0.85px at 1px 1px, var(--ink) 99%, transparent 100%),
+    radial-gradient(circle 0.85px at 3px 3px, var(--ink) 99%, transparent 100%);
+  background-size: 4px 4px;
+}
+
+.s7-calc-display {
+  height: 29px;
+  background: var(--surface);
+  border: 1px solid var(--ink);
+  padding: 0 7px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-family: var(--ui-font);
+  font-size: 15px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  overflow: hidden;
+  white-space: nowrap;
+  user-select: text;
+}
+
+.s7-calc-keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(5, 29px);
+  gap: 7px;
+}
+
+.s7-calc-key {
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
+  font-family: var(--ui-font);
+  font-size: 14px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.s7-calc-key--wide {
+  grid-column: 1 / span 2;
+  grid-row: 5;
+  justify-content: flex-start;
+  padding-left: 11px;
+}
+
+.s7-calc-key--tall {
+  grid-column: 4;
+  grid-row: 4 / span 2;
+  align-items: flex-end;
+  padding-bottom: 5px;
+}
+
+.s7-calc-key:active,
+.s7-calc-key.is-pressed {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.s7-calc-key:focus-visible {
+  outline: 2px dotted var(--ink);
+  outline-offset: -4px;
+}

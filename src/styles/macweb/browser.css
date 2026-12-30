@@ -1,0 +1,265 @@
+/* ---- MacWeb 1.1 Browser Window ----------------------------------------- */
+
+.s7-window--browser {
+  min-width: 320px;
+  min-height: 260px;
+}
+
+.s7-browser {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+.s7-btn-ext {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+}
+
+.s7-browser-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ink);
+  background: var(--surface);
+}
+
+.s7-browser-nav-btn {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.s7-browser-nav-btn svg {
+  display: block;
+}
+
+.s7-browser-nav-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 10%, var(--surface));
+}
+
+.s7-browser-nav-btn:active:not(:disabled) {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.s7-browser-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.s7-browser-form {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.s7-browser-loc-label {
+  font-family: var(--ui-font);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.s7-browser-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--ink);
+  background: color-mix(in srgb, var(--surface) 75%, #ffffff);
+  color: var(--ink);
+  font-family: var(--body-font);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.s7-browser-url:focus {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.s7-browser-ext {
+  flex: 0 0 auto;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 12px;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.s7-browser-ext[hidden] {
+  display: none;
+}
+
+.s7-browser-ext:hover {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.s7-browser-bookmarks {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--ink);
+  background: color-mix(in srgb, var(--ink) 4%, var(--surface));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.s7-browser-bookmarks::-webkit-scrollbar {
+  display: none;
+}
+
+.s7-browser-bm {
+  flex: 0 0 auto;
+  padding: 2px 10px;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.s7-browser-bm:hover {
+  background: color-mix(in srgb, var(--ink) 10%, var(--surface));
+}
+
+.s7-browser-bm.is-active {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.s7-browser-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: #ffffff;
+}
+
+.s7-browser-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #ffffff;
+}
+
+.s7-browser-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--desktop) 92%, transparent);
+}
+
+.s7-browser-loading[hidden] {
+  display: none;
+}
+
+.s7-browser-loading-card {
+  width: min(300px, calc(100% - 32px));
+  padding: 16px 18px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
+}
+
+.s7-browser-loading-text {
+  font-family: var(--ui-font);
+  font-size: 13px;
+  margin-bottom: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes s7-barberpole {
+  from {
+    transform: translate3d(-16px, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.s7-progress-bar {
+  height: 12px;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  overflow: hidden;
+  position: relative;
+}
+
+.s7-progress-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% + 16px);
+  height: 100%;
+  background-color: var(--surface);
+  background-image: linear-gradient(
+    -45deg,
+    var(--ink) 25%,
+    transparent 25%,
+    transparent 50%,
+    var(--ink) 50%,
+    var(--ink) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 16px 16px;
+  will-change: transform;
+  animation: s7-barberpole 520ms linear infinite;
+}
+
+.s7-browser-fallback {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 20px;
+  background: var(--desktop);
+}
+
+.s7-browser-fallback:has(> .s7-readme-shell--full) {
+  display: block;
+  padding: 0;
+  background: var(--surface);
+}
+
+.s7-browser-fallback[hidden] {
+  display: none;
+}

@@ -1,0 +1,84 @@
+/* ---- Desktop Icons ----------------------------------------------------- */
+
+.desktop-icons {
+  position: absolute;
+  inset: var(--menubar-h) 0 0 0;
+  pointer-events: none;
+}
+
+.desktop-icon {
+  position: absolute;
+  width: 96px;
+  padding: 4px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.desktop-icon:focus-visible {
+  outline: 2px dotted var(--ink);
+  outline-offset: 2px;
+}
+
+.desktop-icon:focus-visible .desktop-icon-label {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.desktop-icon-art {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.desktop-icon-art svg {
+  width: 40px;
+  height: 40px;
+  display: block;
+}
+
+/* Tactile System 7 icon press / selected invert */
+.desktop-icon.is-pressing .desktop-icon-art,
+.desktop-icon:active .desktop-icon-art {
+  filter: brightness(0.75) contrast(1.3);
+}
+
+.desktop-icon-label {
+  font-family: var(--ui-font);
+  font-size: 12.5px;
+  line-height: 1.2;
+  padding: 1px 6px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 0;
+  text-align: center;
+  max-width: 104px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.desktop-icon.is-selected .desktop-icon-label,
+.desktop-icon.is-pressing .desktop-icon-label {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.desktop-icon.is-drop-target .desktop-icon-art {
+  filter: invert(1);
+}
+
+.desktop-icon.is-drop-target .desktop-icon-label {
+  background: var(--ink);
+  color: var(--surface);
+}

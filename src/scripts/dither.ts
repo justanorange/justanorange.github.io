@@ -1,20 +1,16 @@
+import { hexToRgb, luma } from './ui/colors';
+
 // Authentic 1984 Apple Bill Atkinson 1-bit error-diffusion dithering
 // Automatically maps light/dark tones to the lighter/darker color of the active
 // theme so portraits never invert into a negative on dark themes.
 
-type Rgb = [number, number, number];
-
-function hexToRgb(hex: string): Rgb {
-  const h = hex.replace('#', '');
-  return [
-    parseInt(h.slice(0, 2), 16),
-    parseInt(h.slice(2, 4), 16),
-    parseInt(h.slice(4, 6), 16),
-  ];
-}
-
-function luma(rgb: Rgb): number {
-  return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+/** Choose the sampling grid for an avatar or preview, capping the device scale at three. */
+export function ditherCanvasSize(cssSize: number, matchDevicePixels: boolean): number {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  if (matchDevicePixels || !Number.isInteger(dpr)) {
+    return Math.max(64, Math.round(cssSize * dpr));
+  }
+  return Math.max(64, Math.round(cssSize));
 }
 
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
@@ -37,6 +33,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return p;
 }
 
+/** Paint a mounted canvas with Atkinson diffusion, preserving light and shadow across themes. */
 export async function renderAtkinsonPortrait(
   canvas: HTMLCanvasElement,
   src: string,
@@ -46,6 +43,7 @@ export async function renderAtkinsonPortrait(
   inkHex: string,
 ): Promise<void> {
   const img = await loadImage(src);
+  if (!canvas.isConnected) return;
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
@@ -73,8 +71,7 @@ export async function renderAtkinsonPortrait(
   // Always map bright image areas to the lighter theme color and shadows to the darker one
   const rgbSurface = hexToRgb(surfaceHex);
   const rgbInk = hexToRgb(inkHex);
-  const lightRgb = luma(rgbSurface) >= luma(rgbInk) ? rgbSurface : rgbInk;
-  const darkRgb = luma(rgbSurface) >= luma(rgbInk) ? rgbInk : rgbSurface;
+  const [lightRgb, darkRgb] = luma(rgbSurface) >= luma(rgbInk) ? [rgbSurface, rgbInk] : [rgbInk, rgbSurface];
 
   // Bill Atkinson dithering: diffuses 6/8 of quantization error to 6 neighbors
   for (let y = 0; y < height; y++) {

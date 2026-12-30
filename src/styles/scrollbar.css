@@ -1,0 +1,167 @@
+/* ---- Authentic System 7 Vertical Scrollbar + Grow Box ------------------ */
+
+.s7-rail {
+  flex: 0 0 17px;
+  width: 17px;
+  border-left: 1px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+.s7-scrollbar {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+.s7-scroll-arrow {
+  flex: 0 0 17px;
+  width: 100%;
+  height: 17px;
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.s7-scroll-arrow--up {
+  border-bottom: 1px solid var(--ink);
+}
+
+.s7-scroll-arrow--down {
+  border-top: 1px solid var(--ink);
+}
+
+.s7-scroll-arrow:active,
+.s7-scroll-arrow.is-pressed {
+  background: var(--surface);
+}
+
+.s7-scroll-arrow:active polygon,
+.s7-scroll-arrow.is-pressed polygon {
+  fill: var(--ink);
+}
+
+.s7-scroll-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 12px;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--ink) 20%, transparent) 25%,
+      transparent 25%,
+      transparent 75%,
+      color-mix(in srgb, var(--ink) 20%, transparent) 75%
+    ),
+    linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--ink) 20%, transparent) 25%,
+      transparent 25%,
+      transparent 75%,
+      color-mix(in srgb, var(--ink) 20%, transparent) 75%
+    );
+  background-size: 4px 4px;
+  background-position: 0 0, 2px 2px;
+  cursor: pointer;
+}
+
+.s7-scroll-thumb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 26px;
+  background: var(--surface);
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  cursor: grab;
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.s7-scroll-thumb:active,
+.s7-scroll-thumb.is-dragging {
+  cursor: grabbing;
+  background: color-mix(in srgb, var(--ink) 12%, var(--surface));
+}
+
+.s7-scroll-thumb span {
+  display: block;
+  width: 8px;
+  height: 1px;
+  background: var(--ink);
+}
+
+/* Inactive window or non-overflowing content: blank System 7 scrollbar column */
+.s7-window:not(.is-active) .s7-scrollbar > *,
+.s7-scrollbar.is-disabled > * {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.s7-window:not(.is-active) .s7-scrollbar,
+.s7-scrollbar.is-disabled {
+  background: var(--surface);
+}
+
+.s7-grow {
+  flex: 0 0 17px;
+  width: 100%;
+  height: 17px;
+  border-top: 1px solid var(--ink);
+  background: var(--surface);
+  cursor: nwse-resize;
+  touch-action: none;
+  position: relative;
+}
+
+.s7-grow::before,
+.s7-grow::after {
+  content: '';
+  position: absolute;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+}
+
+.s7-grow::before {
+  width: 9px;
+  height: 9px;
+  right: 2px;
+  bottom: 2px;
+}
+
+.s7-grow::after {
+  width: 6px;
+  height: 6px;
+  left: 2px;
+  top: 2px;
+  z-index: 1;
+}
+
+.s7-window:not(.is-active) .s7-grow::before,
+.s7-window:not(.is-active) .s7-grow::after {
+  opacity: 0;
+}
+
+.s7-grow--corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 17px;
+  height: 17px;
+  border-left: 1px solid var(--ink);
+  z-index: 4;
+}
