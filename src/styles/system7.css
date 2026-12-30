@@ -481,13 +481,16 @@ body::after {
   right: 3px;
   top: 5px;
   height: 16px;
-  background: repeating-linear-gradient(
-    to bottom,
-    var(--ink) 0px,
-    var(--ink) 1px,
-    transparent 1px,
-    transparent 3px
-  );
+  background-image:
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink));
+  background-size: 100% 1px;
+  background-position: 0 0, 0 3px, 0 6px, 0 9px, 0 12px, 0 15px;
+  background-repeat: no-repeat;
   pointer-events: none;
 }
 
@@ -498,7 +501,7 @@ body::after {
   padding: 0 9px;
   font-family: var(--ui-font);
   font-size: 14px;
-  line-height: 22px;
+  line-height: 25px;
   letter-spacing: 0.2px;
   white-space: nowrap;
   overflow: hidden;
@@ -514,8 +517,8 @@ body::after {
   position: absolute;
   z-index: 2;
   top: 5px;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   padding: 0;
   border: 1px solid var(--ink);
   background: var(--surface);
@@ -564,8 +567,8 @@ body::after {
   position: absolute;
   top: 0;
   left: 0;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-right: 1px solid currentColor;
   border-bottom: 1px solid currentColor;
 }
@@ -2782,5 +2785,41 @@ body::after {
   }
   .menu-item.is-blinking {
     animation: none;
+  }
+}
+
+/* Fractional DPI displays (Windows 125%, 150%, 175%, 225%, 250%):
+   snap repeating 1px patterns to multiples of 4px so lines stay uniform
+   and never merge across subpixel boundaries. */
+@media (min-resolution: 1.05dppx) and (max-resolution: 1.95dppx),
+  (min-resolution: 2.05dppx) and (max-resolution: 2.95dppx) {
+  .desktop-stage,
+  .boot-splash {
+    background-size: 8px 8px;
+    background-position: 0 0, 4px 4px;
+  }
+
+  .s7-window.is-active .s7-titlebar::before {
+    top: 4px;
+    height: 17px;
+    background-image:
+      linear-gradient(var(--ink), var(--ink)),
+      linear-gradient(var(--ink), var(--ink)),
+      linear-gradient(var(--ink), var(--ink)),
+      linear-gradient(var(--ink), var(--ink)),
+      linear-gradient(var(--ink), var(--ink));
+    background-size: 100% 1px;
+    background-position: 0 0, 0 4px, 0 8px, 0 12px, 0 16px;
+    background-repeat: no-repeat;
+  }
+
+  .s7-win-btn {
+    top: 4px;
+    width: 17px;
+    height: 17px;
+  }
+
+  .s7-window-meta {
+    box-shadow: inset 0 -2px 0 var(--surface), inset 0 -3px 0 var(--ink);
   }
 }

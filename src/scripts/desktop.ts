@@ -91,6 +91,11 @@ let menuBlinking = false;
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 const prefersReducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+function snapToDevicePixel(v: number): number {
+  const dpr = window.devicePixelRatio || 1;
+  return Math.round(v * dpr) / dpr;
+}
+
 const fsDoc = document as Document & {
   webkitFullscreenEnabled?: boolean;
   webkitFullscreenElement?: Element | null;
@@ -282,13 +287,23 @@ function savePalette(p: PaletteState, autoMode = false): void {
   } catch {}
 }
 
+function ditherCanvasSize(cssSize: number, matchDevicePixels: boolean): number {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  if (matchDevicePixels || !Number.isInteger(dpr)) {
+    return Math.max(64, Math.round(cssSize * dpr));
+  }
+  return Math.max(64, Math.round(cssSize));
+}
+
 function refreshPortraitCanvases(): void {
   const canvases = Array.from(windowsLayer.querySelectorAll<HTMLCanvasElement>('canvas[data-dither-src]'));
   for (const c of canvases) {
     const src = c.dataset.ditherSrc;
     if (!src) continue;
-    const fixed = Number(c.dataset.ditherSize);
-    const size = fixed || Math.max(120, Math.round(c.clientWidth || 380));
+    const cssBase = Number(c.dataset.ditherCssSize);
+    const size = cssBase
+      ? ditherCanvasSize(cssBase, true)
+      : ditherCanvasSize(Math.max(120, Math.round(c.clientWidth || 380)), false);
     renderAtkinsonPortrait(c, src, size, size, palette.surface, palette.ink).catch(() => {});
   }
 }
@@ -383,8 +398,8 @@ function layoutIcons(): void {
 function positionIcon(id: PageId, x: number, y: number): void {
   const el = iconEls.get(id);
   if (!el) return;
-  el.style.left = `${x}px`;
-  el.style.top = `${y}px`;
+  el.style.left = `${snapToDevicePixel(x)}px`;
+  el.style.top = `${snapToDevicePixel(y)}px`;
 }
 
 function selectIcon(id: PageId | null): void {
@@ -1242,7 +1257,8 @@ function buildPhotoViewerContent(): { root: HTMLElement; resizeObserver: ResizeO
   let lastRenderedSize = 0;
   const renderExact = () => {
     if (canvas.hidden) return;
-    const side = Math.max(120, Math.round(Math.min(stageWrap.clientWidth - 28, stageWrap.clientHeight - 28)));
+    const cssSide = Math.max(120, Math.round(Math.min(stageWrap.clientWidth - 28, stageWrap.clientHeight - 28)));
+    const side = ditherCanvasSize(cssSide, false);
     if (side <= 0 || side === lastRenderedSize) return;
     lastRenderedSize = side;
     renderAtkinsonPortrait(canvas, './img/photo.jpg', side, side, palette.surface, palette.ink).catch(() => {});
@@ -1525,10 +1541,11 @@ function buildPageBody(
     portraitBtn.setAttribute('aria-label', 'Open full photo in Preview');
     const avatarCanvas = document.createElement('canvas');
     avatarCanvas.dataset.ditherSrc = './img/avatar.jpg';
-    avatarCanvas.dataset.ditherSize = '160';
+    avatarCanvas.dataset.ditherCssSize = '80';
     portraitBtn.appendChild(avatarCanvas);
     portraitBtn.addEventListener('click', () => openWindow('photo', true));
-    renderAtkinsonPortrait(avatarCanvas, './img/avatar.jpg', 160, 160, palette.surface, palette.ink).catch(() => {});
+    const avatarPx = ditherCanvasSize(80, true);
+    renderAtkinsonPortrait(avatarCanvas, './img/avatar.jpg', avatarPx, avatarPx, palette.surface, palette.ink).catch(() => {});
 
     const titleWrap = document.createElement('div');
     titleWrap.className = 's7-about-title-wrap';
@@ -1645,10 +1662,10 @@ function buildPageBody(
 }
 
 function applyWindowRect(rec: WindowRecord): void {
-  rec.el.style.left = `${rec.x}px`;
-  rec.el.style.top = `${rec.y}px`;
-  rec.el.style.width = `${rec.w}px`;
-  rec.el.style.height = `${rec.h}px`;
+  rec.el.style.left = `${snapToDevicePixel(rec.x)}px`;
+  rec.el.style.top = `${snapToDevicePixel(rec.y)}px`;
+  rec.el.style.width = `${snapToDevicePixel(rec.w)}px`;
+  rec.el.style.height = `${snapToDevicePixel(rec.h)}px`;
 }
 
 function setActiveWindow(id: PageId | null, pushHistory = false): void {
@@ -2732,12 +2749,35 @@ window.addEventListener('resize', () => {
       applyWindowRect(rec);
       rec.syncScroll();
     }
+    refreshPortraitCanvases();
   }, 80);
 });
+
+// Re-snap window rects and re-dither portraits when moving across displays
+// with different devicePixelRatio (e.g. 200% Retina <-> 125% Windows).
+function watchDevicePixelRatio(): void {
+  let mq: MediaQueryList | null = null;
+  const attach = () => {
+    const dpr = window.devicePixelRatio || 1;
+    mq = window.matchMedia(`(resolution: ${dpr}dppx)`);
+    mq.addEventListener?.(
+      'change',
+      () => {
+        layoutIcons();
+        for (const rec of windows) applyWindowRect(rec);
+        refreshPortraitCanvases();
+        attach();
+      },
+      { once: true },
+    );
+  };
+  attach();
+}
 
 // ---- Init -----------------------------------------------------------------
 
 applyPalette(palette, followSystemTheme);
 layoutIcons();
 scheduleClock();
+watchDevicePixelRatio();
 startBoot();
