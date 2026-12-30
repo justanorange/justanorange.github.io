@@ -91,6 +91,42 @@ let menuBlinking = false;
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 const prefersReducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const fsDoc = document as Document & {
+  webkitFullscreenEnabled?: boolean;
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+};
+const fsRoot = document.documentElement as HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
+
+function canDesktopFullscreen(): boolean {
+  return Boolean(
+    fsDoc.fullscreenEnabled ||
+      fsDoc.webkitFullscreenEnabled ||
+      fsRoot.requestFullscreen ||
+      fsRoot.webkitRequestFullscreen,
+  );
+}
+
+function isDesktopFullscreen(): boolean {
+  return Boolean(fsDoc.fullscreenElement || fsDoc.webkitFullscreenElement);
+}
+
+function toggleDesktopFullscreen(): void {
+  if (!canDesktopFullscreen()) return;
+  try {
+    const res = isDesktopFullscreen()
+      ? fsDoc.exitFullscreen
+        ? fsDoc.exitFullscreen()
+        : fsDoc.webkitExitFullscreen?.()
+      : fsRoot.requestFullscreen
+        ? fsRoot.requestFullscreen()
+        : fsRoot.webkitRequestFullscreen?.();
+    Promise.resolve(res).catch(() => {});
+  } catch {}
+}
+
 function windowTitle(id: PageId): string {
   if (id === 'display') return 'Display';
   if (id === 'browser') return 'MacWeb 1.1';
@@ -2104,7 +2140,7 @@ function closeAllMenus(): void {
 
 type CtxEntry =
   | { kind: 'sep' }
-  | { kind: 'item'; label: string; disabled?: boolean; onSelect: () => void };
+  | { kind: 'item'; label: string; disabled?: boolean; immediate?: boolean; onSelect: () => void };
 
 function showContextMenu(clientX: number, clientY: number, entries: CtxEntry[]): void {
   closeAllMenus();
@@ -2127,7 +2163,12 @@ function showContextMenu(clientX: number, clientY: number, entries: CtxEntry[]):
     if (entry.disabled) btn.disabled = true;
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      blinkMenuItemAndRun(btn, entry.onSelect);
+      if (entry.immediate) {
+        closeAllMenus();
+        entry.onSelect();
+      } else {
+        blinkMenuItemAndRun(btn, entry.onSelect);
+      }
     });
     menu.appendChild(btn);
   }
@@ -2165,6 +2206,12 @@ function showMenu(name: string): void {
   if (name === 'view') {
     const tileBtn = wrap.querySelector<HTMLButtonElement>('[data-action="tile-windows"]');
     if (tileBtn) tileBtn.disabled = windows.length === 0;
+    const supported = canDesktopFullscreen();
+    for (const el of Array.from(wrap.querySelectorAll<HTMLElement>('[data-fullscreen-only]'))) {
+      el.hidden = !supported;
+    }
+    const fsMenuBtn = wrap.querySelector<HTMLButtonElement>('[data-action="fullscreen"]');
+    if (fsMenuBtn) fsMenuBtn.textContent = isDesktopFullscreen() ? 'Exit Full Screen' : 'Full Screen';
   }
   if (name === 'appmenu') updateAppMenu();
   wrap.querySelector('.menu-trigger')?.classList.add('is-open');
@@ -2241,6 +2288,11 @@ for (const item of Array.from(document.querySelectorAll<HTMLButtonElement>('.men
   item.addEventListener('click', () => {
     const action = item.dataset.action;
     const pageArg = item.dataset.page as PageId | undefined;
+    if (action === 'fullscreen') {
+      closeAllMenus();
+      toggleDesktopFullscreen();
+      return;
+    }
     blinkMenuItemAndRun(item, () => {
       switch (action) {
         case 'calculator':
@@ -2277,6 +2329,9 @@ for (const item of Array.from(document.querySelectorAll<HTMLButtonElement>('.men
           break;
         case 'tile-windows':
           tileWindows();
+          break;
+        case 'fullscreen':
+          toggleDesktopFullscreen();
           break;
         case 'empty-trash':
           showSystemAlert('The Trash could not be emptied. Some of these side projects might still be useful someday.');
@@ -2434,6 +2489,17 @@ stage.addEventListener('contextmenu', (e) => {
       { kind: 'item', label: 'Display', onSelect: () => openWindow('display', true) },
       { kind: 'item', label: 'Screen Saver', onSelect: () => screensaver.open() },
       { kind: 'item', label: 'MacWeb', onSelect: () => openWindow('browser', true) },
+      ...(canDesktopFullscreen()
+        ? [
+            { kind: 'sep' as const },
+            {
+              kind: 'item' as const,
+              label: isDesktopFullscreen() ? 'Exit Full Screen' : 'Full Screen',
+              immediate: true,
+              onSelect: () => toggleDesktopFullscreen(),
+            },
+          ]
+        : []),
       { kind: 'sep' },
       {
         kind: 'item',

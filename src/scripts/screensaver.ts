@@ -776,7 +776,9 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
   let fb: BitFB | null = null;
   let blitter: FastLcdBlitter | null = null;
   let hintEl: HTMLDivElement | null = null;
+  let fsBtn: HTMLButtonElement | null = null;
   let hintTimer: number | null = null;
+  let enteredFullscreenBySaver = false;
   let rafId = 0;
   let lastTs = 0;
   let shotElapsed = 0;
@@ -787,6 +789,53 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
   let currentShot = 0;
 
   const isReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const doc = document as Document & {
+    webkitFullscreenEnabled?: boolean;
+    webkitFullscreenElement?: Element | null;
+    webkitExitFullscreen?: () => Promise<void> | void;
+  };
+  const rootEl = document.documentElement as HTMLElement & {
+    webkitRequestFullscreen?: () => Promise<void> | void;
+  };
+
+  const canFullscreen = (): boolean =>
+    Boolean(
+      doc.fullscreenEnabled ||
+        doc.webkitFullscreenEnabled ||
+        rootEl.requestFullscreen ||
+        rootEl.webkitRequestFullscreen,
+    );
+
+  const isFullscreen = (): boolean => Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+
+  const syncFsButton = () => {
+    if (!fsBtn) return;
+    const active = isFullscreen();
+    fsBtn.textContent = active ? 'Exit Full Screen' : 'Full Screen';
+    fsBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  };
+
+  const toggleFullscreen = () => {
+    if (!canFullscreen()) return;
+    if (isFullscreen()) {
+      enteredFullscreenBySaver = false;
+      try {
+        const res = doc.exitFullscreen ? doc.exitFullscreen() : doc.webkitExitFullscreen?.();
+        Promise.resolve(res).catch(() => {});
+      } catch {}
+    } else {
+      enteredFullscreenBySaver = true;
+      try {
+        const res = rootEl.requestFullscreen ? rootEl.requestFullscreen() : rootEl.webkitRequestFullscreen?.();
+        Promise.resolve(res).catch(() => {
+          enteredFullscreenBySaver = false;
+        });
+      } catch {
+        enteredFullscreenBySaver = false;
+      }
+    }
+  };
 
   const activePalette = (): SaverPalette => {
     const list = manualPalette ? ALL_PALETTES : shotPalettes;
@@ -894,7 +943,12 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
       }
       syncBackdrop();
       drawCurrentShot();
-      showHint(`Palette: ${activePalette().label} (Space to cycle, Click or Esc to exit)`);
+      const fsPart = canFullscreen() ? ', F for full screen' : '';
+      showHint(`Palette: ${activePalette().label} (Space to cycle${fsPart}, Click or Esc to exit)`);
+      return;
+    }
+    if (e.key.toLowerCase() === 'f' && canFullscreen()) {
+      toggleFullscreen();
       return;
     }
     close();
@@ -904,8 +958,15 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     applyTransformAndOpacity();
   };
 
+  const onFullscreenChange = () => {
+    if (!isFullscreen()) enteredFullscreenBySaver = false;
+    syncFsButton();
+    applyTransformAndOpacity();
+  };
+
   const open = () => {
     if (overlay) return;
+    enteredFullscreenBySaver = false;
     overlay = document.createElement('div');
     overlay.className = 's7-screensaver';
     overlay.setAttribute('role', 'dialog');
@@ -929,6 +990,19 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     hintEl.className = 's7-screensaver-hint';
     overlay.appendChild(hintEl);
 
+    if (canFullscreen()) {
+      fsBtn = document.createElement('button');
+      fsBtn.type = 'button';
+      fsBtn.className = 's7-screensaver-fs';
+      fsBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      fsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFullscreen();
+      });
+      syncFsButton();
+      overlay.appendChild(fsBtn);
+    }
+
     overlay.addEventListener('pointerdown', () => close());
     document.body.appendChild(overlay);
 
@@ -943,10 +1017,16 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     syncBackdrop();
     drawCurrentShot();
     applyTransformAndOpacity();
-    showHint('Click or press Esc to return, Space for LCD palette');
+    showHint(
+      canFullscreen()
+        ? 'Click or press Esc to return, Space for palette, F for full screen'
+        : 'Click or press Esc to return, Space for LCD palette',
+    );
 
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('resize', onResize);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
     if (!isReduced()) rafId = requestAnimationFrame(loop);
   };
 
@@ -962,6 +1042,15 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     }
     window.removeEventListener('keydown', onKeyDown, true);
     window.removeEventListener('resize', onResize);
+    document.removeEventListener('fullscreenchange', onFullscreenChange);
+    document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+    if (enteredFullscreenBySaver && isFullscreen()) {
+      enteredFullscreenBySaver = false;
+      try {
+        const res = doc.exitFullscreen ? doc.exitFullscreen() : doc.webkitExitFullscreen?.();
+        Promise.resolve(res).catch(() => {});
+      } catch {}
+    }
     overlay.remove();
     overlay = null;
     stageEl = null;
@@ -970,6 +1059,7 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     fb = null;
     blitter = null;
     hintEl = null;
+    fsBtn = null;
   };
 
   return {
