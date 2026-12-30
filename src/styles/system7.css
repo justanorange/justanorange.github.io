@@ -2160,6 +2160,13 @@ body::after {
   border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
 }
 
+.s7-readme-body .s7-link:hover > code,
+.s7-readme-body .s7-link:active > code {
+  background: transparent;
+  border-color: transparent;
+  color: inherit;
+}
+
 .s7-md-hr {
   border: 0;
   border-top: 1px dotted color-mix(in srgb, var(--ink) 50%, transparent);
