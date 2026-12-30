@@ -10,6 +10,7 @@ import {
 import { createScreensaver } from './screensaver';
 import { renderAtkinsonPortrait } from './dither';
 import { buildCalculatorContent, type CalculatorController } from './calculator';
+import { createRetroColorPicker, type RetroColorPickerController } from './color-picker';
 
 type PaletteState = { id: string; desktop: string; surface: string; ink: string };
 type Rect = { left: number; top: number; width: number; height: number };
@@ -28,6 +29,7 @@ type WindowRecord = {
   resizeObserver: ResizeObserver | null;
   browser?: BrowserController;
   calculator?: CalculatorController;
+  colorPicker?: RetroColorPickerController;
   x: number;
   y: number;
   w: number;
@@ -255,7 +257,9 @@ function refreshPortraitCanvases(): void {
   }
 }
 
-function applyPalette(p: PaletteState, autoMode = false): void {
+let palettePersistTimer: number | null = null;
+
+function applyPalette(p: PaletteState, autoMode = false, deferHeavy = false): void {
   followSystemTheme = autoMode;
   palette = { ...p };
   if (!isDarkHex(palette.surface)) lastLightPalette = { ...palette };
@@ -263,8 +267,21 @@ function applyPalette(p: PaletteState, autoMode = false): void {
   root.style.setProperty('--desktop', palette.desktop);
   root.style.setProperty('--surface', palette.surface);
   root.style.setProperty('--ink', palette.ink);
-  savePalette(palette, autoMode);
   syncDisplayWindow();
+
+  if (palettePersistTimer !== null) {
+    window.clearTimeout(palettePersistTimer);
+    palettePersistTimer = null;
+  }
+  if (deferHeavy) {
+    palettePersistTimer = window.setTimeout(() => {
+      palettePersistTimer = null;
+      savePalette(palette, followSystemTheme);
+      refreshPortraitCanvases();
+    }, 120);
+    return;
+  }
+  savePalette(palette, autoMode);
   refreshPortraitCanvases();
 }
 
@@ -288,10 +305,7 @@ function syncDisplayWindow(): void {
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   }
-  const bgInput = win.el.querySelector<HTMLInputElement>('input[data-role="surface"]');
-  const inkInput = win.el.querySelector<HTMLInputElement>('input[data-role="ink"]');
-  if (bgInput) bgInput.value = palette.surface;
-  if (inkInput) inkInput.value = palette.ink;
+  win.colorPicker?.sync(palette.surface, palette.ink);
 }
 
 // ---- Desktop icon layout --------------------------------------------------
@@ -1375,7 +1389,10 @@ function buildTrashBody(): HTMLElement {
   return body;
 }
 
-function buildPageBody(id: Exclude<PageId, 'browser' | 'screensaver' | 'photo' | 'calculator'>): HTMLElement {
+function buildPageBody(
+  id: Exclude<PageId, 'browser' | 'screensaver' | 'photo' | 'calculator'>,
+  onColorPicker?: (ctrl: RetroColorPickerController) => void,
+): HTMLElement {
   if (id === 'trash') return buildTrashBody();
   const body = document.createElement('div');
   body.className = 's7-window-body';
@@ -1390,19 +1407,10 @@ function buildPageBody(id: Exclude<PageId, 'browser' | 'screensaver' | 'photo' |
       <div class="display-label">Presets</div>
       <div class="display-presets" role="group" aria-label="Color presets"></div>
       <div class="display-label">Custom colors</div>
-      <div class="display-custom">
-        <label class="display-field">
-          <span>Surface</span>
-          <input type="color" data-role="surface" aria-label="Surface color" />
-        </label>
-        <label class="display-field">
-          <span>Ink</span>
-          <input type="color" data-role="ink" aria-label="Ink color" />
-        </label>
-      </div>
+      <div class="display-custom-host"></div>
       <div class="display-actions">
         <button type="button" class="s7-btn" data-role="reset">Reset</button>
-        <button type="button" class="s7-btn s7-btn-default" data-role="done">Done</button>
+        <button type="button" class="s7-btn s7-btn-default" data-role="done">Close</button>
       </div>
     `;
     body.querySelector<HTMLButtonElement>('[data-mode="light"]')?.addEventListener('click', () => {
@@ -1426,18 +1434,39 @@ function buildPageBody(id: Exclude<PageId, 'browser' | 'screensaver' | 'photo' |
       });
       presetsEl.appendChild(btn);
     }
-    const surfaceInput = body.querySelector<HTMLInputElement>('input[data-role="surface"]')!;
-    const inkInput = body.querySelector<HTMLInputElement>('input[data-role="ink"]')!;
-    const applyCustom = () => {
-      applyPalette({
-        id: 'custom',
-        desktop: darkenHex(surfaceInput.value, 0.08),
-        surface: surfaceInput.value,
-        ink: inkInput.value,
-      });
-    };
-    surfaceInput.addEventListener('input', applyCustom);
-    inkInput.addEventListener('input', applyCustom);
+    const picker = createRetroColorPicker({
+      onChange: (role, hex) => {
+        const nextSurface = role === 'surface' ? hex : palette.surface;
+        const nextInk = role === 'ink' ? hex : palette.ink;
+        applyPalette(
+          {
+            id: 'custom',
+            desktop: darkenHex(nextSurface, 0.08),
+            surface: nextSurface,
+            ink: nextInk,
+          },
+          false,
+          true,
+        );
+      },
+      onToggle: (isOpen) => {
+        requestAnimationFrame(() => {
+          const win = windows.find((w) => w.id === 'display');
+          if (!win) return;
+          win.syncScroll();
+          if (isOpen && win.viewport) {
+            const maxScroll = Math.max(0, win.viewport.scrollHeight - win.viewport.clientHeight);
+            const triggersTop =
+              picker.root.getBoundingClientRect().top - win.viewport.getBoundingClientRect().top + win.viewport.scrollTop;
+            const targetTop = Math.min(Math.max(0, triggersTop - 12), maxScroll);
+            const delta = targetTop - win.viewport.scrollTop;
+            if (delta > 0) smoothScrollBy(win.viewport, delta, 180);
+          }
+        });
+      },
+    });
+    body.querySelector('.display-custom-host')!.appendChild(picker.root);
+    onColorPicker?.(picker);
     body.querySelector<HTMLButtonElement>('[data-role="reset"]')?.addEventListener('click', (e) => {
       triggerButtonWithPress(e.currentTarget as HTMLButtonElement, () => applyPalette(DEFAULT_PALETTE));
     });
@@ -1741,6 +1770,7 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
     let resizeObserver: ResizeObserver | null = null;
     let browserCtrl: BrowserController | undefined;
     let calcCtrl: CalculatorController | undefined;
+    let colorPickerCtrl: RetroColorPickerController | undefined;
     let grow: HTMLElement | null = null;
 
     if (id === 'browser') {
@@ -1769,7 +1799,11 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
 
       viewport = document.createElement('div');
       viewport.className = 's7-scroll-viewport';
-      viewport.appendChild(buildPageBody(id));
+      viewport.appendChild(
+        buildPageBody(id, (ctrl) => {
+          colorPickerCtrl = ctrl;
+        }),
+      );
 
       const rail = document.createElement('div');
       rail.className = 's7-rail';
@@ -1795,6 +1829,7 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
       resizeObserver,
       browser: browserCtrl,
       calculator: calcCtrl,
+      colorPicker: colorPickerCtrl,
       x,
       y,
       w,

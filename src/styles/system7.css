@@ -2261,30 +2261,251 @@ body::after {
 .display-custom {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .display-field {
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   border: 1px solid var(--ink);
   background: var(--surface);
   color: var(--ink);
-  padding: 5px 8px;
+  padding: 5px 7px;
   font-family: var(--ui-font);
-  font-size: 13.5px;
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
 }
 
-.display-field input[type='color'] {
-  width: 34px;
-  height: 22px;
+.display-field:hover {
+  background: color-mix(in srgb, var(--ink) 8%, var(--surface));
+}
+
+.display-field.is-active {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.display-field-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.display-field-swatch {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  border: 1px solid var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface) 45%, transparent);
+}
+
+.display-field.is-active .display-field-swatch {
+  border-color: var(--surface);
+}
+
+.display-field-hex {
+  font-family: 'SFMono-Regular', ui-monospace, 'Menlo', monospace;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+/* ---- Authentic System 7 Color Picker ----------------------------------- */
+
+.s7-cp-panel {
+  margin-bottom: 14px;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  box-shadow: 2px 2px 0 var(--ink);
+  padding: 8px 10px 10px;
+}
+
+.s7-cp-panel[hidden] {
+  display: none;
+}
+
+.s7-cp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.s7-cp-title {
+  font-family: var(--ui-font);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.s7-cp-close {
+  width: 18px;
+  height: 18px;
   padding: 0;
   border: 1px solid var(--ink);
-  background: none;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+}
+
+.s7-cp-close:hover,
+.s7-cp-close:active {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.s7-cp-main {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.s7-cp-wheel-wrap {
+  position: relative;
+  flex: 0 0 128px;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  cursor: crosshair;
+  touch-action: none;
+  background: var(--desktop);
+}
+
+.s7-cp-wheel {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+/* Classic QuickDraw inverted target reticle */
+.s7-cp-crosshair {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #000000;
+  box-shadow: inset 0 0 0 1px #ffffff;
+  background: transparent;
+  pointer-events: none;
+}
+
+.s7-cp-val-wrap {
+  position: relative;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 128px;
+  border: 1px solid var(--ink);
+  cursor: ns-resize;
+  touch-action: none;
+  background: var(--surface);
+}
+
+.s7-cp-val-bar {
+  width: 100%;
+  height: 100%;
+}
+
+.s7-cp-val-thumb {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  height: 7px;
+  transform: translateY(-50%);
+  background: var(--surface);
+  border: 1px solid var(--ink);
+  box-shadow: inset 0 1px 0 var(--surface), inset 0 -1px 0 var(--ink);
+  pointer-events: none;
+}
+
+.s7-cp-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.s7-cp-hex-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.s7-cp-tag {
+  font-family: var(--ui-font);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  opacity: 0.78;
+}
+
+.s7-cp-hex-input {
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 0 5px;
+  border: 1px solid var(--ink);
+  background: color-mix(in srgb, var(--surface) 75%, #ffffff);
+  color: var(--ink);
+  font-family: 'SFMono-Regular', ui-monospace, 'Menlo', monospace;
+  font-size: 11.5px;
+  text-transform: uppercase;
+}
+
+.s7-cp-hex-input:focus {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.s7-cp-rgb {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-family: 'SFMono-Regular', ui-monospace, 'Menlo', monospace;
+  font-size: 10.5px;
+  line-height: 1.25;
+  opacity: 0.8;
+}
+
+/* Classic System 7 / QuickDraw 2x8 swatch table with crisp 1px grid */
+.s7-cp-swatches {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+}
+
+.s7-cp-swatch {
+  height: 18px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+.s7-cp-swatch:hover {
+  outline: 1px solid var(--surface);
+  outline-offset: -2px;
+}
+
+.s7-cp-swatch.is-active {
+  box-shadow: inset 0 0 0 2px #ffffff, inset 0 0 0 3px #000000;
 }
 
 .display-actions {
@@ -2292,7 +2513,9 @@ body::after {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ink);
 }
 
 /* ---- Boot Splash ------------------------------------------------------- */
@@ -2511,6 +2734,16 @@ body::after {
 
   .display-custom {
     grid-template-columns: 1fr;
+  }
+
+  .s7-cp-wheel-wrap {
+    flex: 0 0 112px;
+    width: 112px;
+    height: 112px;
+  }
+
+  .s7-cp-val-wrap {
+    height: 112px;
   }
 
   .boot-card {
