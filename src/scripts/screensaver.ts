@@ -844,9 +844,20 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
       }
     }
 
-    const tx = shot.fromX + (shot.toX - shot.fromX) * frac;
-    const ty = shot.fromY + (shot.toY - shot.fromY) * frac;
-    const vwScale = Math.max(0.85, Math.min(1.35, window.innerWidth / 1280)) * shot.scale;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const baseScale = Math.max(0.35, Math.min(1.35, Math.hypot(vw, vh) / Math.hypot(1280, 800)));
+    const tx = (shot.fromX + (shot.toX - shot.fromX) * frac) * baseScale;
+    const ty = (shot.fromY + (shot.toY - shot.fromY) * frac) * baseScale;
+
+    // Ensure the rotated 2800x2000 LCD canvas (rotateX 26deg, rotateZ 24deg)
+    // always covers the full viewport across the entire glide on any aspect ratio.
+    const maxTx = Math.max(Math.abs(shot.fromX), Math.abs(shot.toX)) * baseScale;
+    const maxTy = Math.max(Math.abs(shot.fromY), Math.abs(shot.toY)) * baseScale;
+    const coverW = (0.914 * (vw + 2 * maxTx) + 0.452 * (vh + 2 * maxTy)) / 2800;
+    const coverH = (0.407 * (vw + 2 * maxTx) + 1.016 * (vh + 2 * maxTy)) / 2000;
+    const minCover = Math.max(coverW, coverH) * 1.03;
+    const vwScale = Math.max(minCover, baseScale * shot.scale);
 
     stageEl.style.opacity = opacity.toFixed(3);
     stageEl.style.transform =
@@ -883,10 +894,14 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
       }
       syncBackdrop();
       drawCurrentShot();
-      showHint(`Palette: ${activePalette().label} (Space to cycle, Esc to exit)`);
+      showHint(`Palette: ${activePalette().label} (Space to cycle, Click or Esc to exit)`);
       return;
     }
     close();
+  };
+
+  const onResize = () => {
+    applyTransformAndOpacity();
   };
 
   const open = () => {
@@ -931,6 +946,7 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     showHint('Click or press Esc to return, Space for LCD palette');
 
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('resize', onResize);
     if (!isReduced()) rafId = requestAnimationFrame(loop);
   };
 
@@ -945,6 +961,7 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
       hintTimer = null;
     }
     window.removeEventListener('keydown', onKeyDown, true);
+    window.removeEventListener('resize', onResize);
     overlay.remove();
     overlay = null;
     stageEl = null;

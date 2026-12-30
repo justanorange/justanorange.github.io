@@ -422,6 +422,7 @@ body::after {
   min-height: 180px;
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - var(--menubar-h) - 16px);
+  max-height: calc(100dvh - var(--menubar-h) - 16px);
   transition: height 130ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -870,7 +871,7 @@ body::after {
 
 .s7-window--photo {
   min-width: 300px;
-  min-height: 320px;
+  min-height: min(320px, calc(100dvh - var(--menubar-h) - 16px));
 }
 
 .s7-photo-viewer {
@@ -1415,6 +1416,7 @@ body::after {
   left: 50%;
   bottom: 20px;
   transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
   padding: 5px 14px;
   background: var(--surface);
   color: var(--ink);
@@ -1543,6 +1545,10 @@ body::after {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+.s7-browser-ext[hidden] {
+  display: none;
 }
 
 .s7-browser-ext:hover {
@@ -1758,6 +1764,9 @@ body::after {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 10px 11px;
   text-align: left;
   background: var(--surface);
@@ -1796,6 +1805,7 @@ body::after {
 }
 
 .s7-home-meta {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1831,7 +1841,7 @@ body::after {
 
 @media (max-width: 640px) {
   .s7-home-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2440,17 +2450,22 @@ body::after {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .s7-browser-fallback {
+    padding: 12px;
+  }
+
   .s7-home-page {
     padding: 16px 14px;
   }
 
   .s7-browser-toolbar {
-    flex-wrap: wrap;
-    gap: 5px;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 6px;
   }
 
   .s7-browser-form {
-    min-width: 180px;
+    min-width: 0;
   }
 
   .s7-browser-loc-label {
@@ -2458,18 +2473,40 @@ body::after {
   }
 
   .s7-browser-nav-btn {
-    flex: 0 0 30px;
-    width: 30px;
+    flex: 0 0 28px;
+    width: 28px;
     height: 28px;
   }
 
-  .s7-browser-url,
-  .s7-browser-ext {
+  .s7-browser-url {
     height: 28px;
+    padding: 0 6px;
+  }
+
+  .s7-browser-toolbar .s7-browser-ext {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .s7-browser-toolbar .s7-browser-ext span {
+    display: none;
+  }
+
+  .s7-browser-toolbar .s7-browser-ext svg {
+    width: 12px;
+    height: 12px;
   }
 
   .s7-browser-bm {
     padding: 4px 10px;
+  }
+
+  .s7-screensaver-hint {
+    white-space: normal;
+    text-align: center;
   }
 
   .display-custom {
@@ -2488,6 +2525,21 @@ body::after {
     bottom: 18px;
     justify-content: center;
     gap: 8px;
+  }
+}
+
+@media (max-height: 440px) {
+  .s7-browser-fallback {
+    padding: 12px;
+  }
+
+  .boot-card {
+    padding: 18px 24px 16px;
+    margin-bottom: 24px;
+  }
+
+  .boot-extensions {
+    bottom: 12px;
   }
 }
 

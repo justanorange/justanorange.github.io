@@ -787,6 +787,8 @@ function buildBrowserContent(initialUrl?: string): { root: HTMLElement; controll
   openExtBtn.className = 's7-browser-ext';
   openExtBtn.target = '_blank';
   openExtBtn.rel = 'noopener noreferrer';
+  openExtBtn.title = 'Open in new tab';
+  openExtBtn.setAttribute('aria-label', 'Open in new tab');
   openExtBtn.innerHTML = `<span>Open</span>${EXT_ARROW_SVG}`;
 
   toolbar.append(backBtn, fwdBtn, reloadBtn, homeBtn, urlForm, openExtBtn);
