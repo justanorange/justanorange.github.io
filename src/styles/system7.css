@@ -6,11 +6,16 @@
 
 :root {
   --desktop: #d6d1c4;
-  --surface: #ebe7dc;
-  --ink: #262627;
+  --theme-surface: #ebe7dc;
+  --theme-ink: #262627;
+  --surface: var(--theme-surface);
+  --ink: var(--theme-ink);
   --ui-font: 'ChicagoFLF', 'Charcoal', 'Courier New', monospace;
   --body-font: 'Geneva', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --menubar-h: 28px;
+  --shadow-sm: 1px;
+  --shadow: 2px;
+  --shadow-lg: 3px;
 }
 
 *,
@@ -198,7 +203,7 @@ body::after {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   padding: 2px 0;
   z-index: 9100;
 }
@@ -416,7 +421,7 @@ body::after {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   pointer-events: auto;
   min-width: 280px;
   min-height: 180px;
@@ -432,7 +437,7 @@ body::after {
 }
 
 .s7-window:not(.is-active) {
-  box-shadow: 1px 1px 0 var(--ink);
+  box-shadow: var(--shadow-sm) var(--shadow-sm) 0 var(--ink);
 }
 
 .s7-window.is-shaded {
@@ -669,7 +674,7 @@ body::after {
   height: 80px;
   padding: 0;
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   background: var(--surface);
   cursor: pointer;
   overflow: hidden;
@@ -677,12 +682,12 @@ body::after {
 
 .s7-about-portrait:hover {
   transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: var(--shadow-lg) var(--shadow-lg) 0 var(--ink);
 }
 
 .s7-about-portrait:active {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--ink);
+  box-shadow: var(--shadow-sm) var(--shadow-sm) 0 var(--ink);
 }
 
 .s7-about-portrait canvas {
@@ -843,7 +848,7 @@ body::after {
   border-radius: 0;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   font-family: var(--ui-font);
   font-size: 14px;
   line-height: 1;
@@ -954,7 +959,7 @@ body::after {
   height: min(100cqw, 100cqh);
   object-fit: cover;
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   display: block;
 }
 
@@ -986,7 +991,7 @@ body::after {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--ink);
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: var(--shadow-lg) var(--shadow-lg) 0 var(--ink);
 }
 
 .s7-alert-box::before {
@@ -1449,7 +1454,7 @@ body::after {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   font-family: var(--ui-font);
   font-size: 13px;
   white-space: nowrap;
@@ -1593,6 +1598,11 @@ body::after {
   border-bottom: 1px solid var(--ink);
   background: color-mix(in srgb, var(--ink) 4%, var(--surface));
   overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.s7-browser-bookmarks::-webkit-scrollbar {
+  display: none;
 }
 
 .s7-browser-bm {
@@ -1651,7 +1661,7 @@ body::after {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
 }
 
 .s7-browser-loading-text {
@@ -1717,13 +1727,94 @@ body::after {
   display: none;
 }
 
+/* System 7 scrollbars for MacWeb pages and GitHub README code/table blocks (visible on Windows) */
+.s7-browser-fallback::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+
+.s7-md-pre::-webkit-scrollbar,
+.s7-md-table-wrap::-webkit-scrollbar,
+.s7-reader-cmd code::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+.s7-browser-fallback::-webkit-scrollbar-track,
+.s7-md-pre::-webkit-scrollbar-track,
+.s7-md-table-wrap::-webkit-scrollbar-track,
+.s7-reader-cmd code::-webkit-scrollbar-track {
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--ink) 20%, transparent) 25%,
+      transparent 25%,
+      transparent 75%,
+      color-mix(in srgb, var(--ink) 20%, transparent) 75%
+    ),
+    linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--ink) 20%, transparent) 25%,
+      transparent 25%,
+      transparent 75%,
+      color-mix(in srgb, var(--ink) 20%, transparent) 75%
+    );
+  background-size: 4px 4px;
+  background-position: 0 0, 2px 2px;
+}
+
+.s7-browser-fallback::-webkit-scrollbar-track:vertical {
+  border-left: 1px solid var(--ink);
+}
+
+.s7-browser-fallback::-webkit-scrollbar-track:horizontal,
+.s7-md-pre::-webkit-scrollbar-track:horizontal,
+.s7-md-table-wrap::-webkit-scrollbar-track:horizontal,
+.s7-reader-cmd code::-webkit-scrollbar-track:horizontal {
+  border-top: 1px solid var(--ink);
+}
+
+.s7-browser-fallback::-webkit-scrollbar-thumb,
+.s7-md-pre::-webkit-scrollbar-thumb,
+.s7-md-table-wrap::-webkit-scrollbar-thumb,
+.s7-reader-cmd code::-webkit-scrollbar-thumb {
+  background: var(--surface);
+  border: 1px solid var(--ink);
+}
+
+.s7-browser-fallback::-webkit-scrollbar-thumb:hover,
+.s7-md-pre::-webkit-scrollbar-thumb:hover,
+.s7-md-table-wrap::-webkit-scrollbar-thumb:hover,
+.s7-reader-cmd code::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink) 12%, var(--surface));
+}
+
+.s7-browser-fallback::-webkit-scrollbar-corner,
+.s7-md-pre::-webkit-scrollbar-corner,
+.s7-md-table-wrap::-webkit-scrollbar-corner {
+  background: var(--surface);
+  border-left: 1px solid var(--ink);
+  border-top: 1px solid var(--ink);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .s7-browser-fallback,
+  .s7-md-pre,
+  .s7-md-table-wrap,
+  .s7-reader-cmd code {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink) var(--surface);
+  }
+}
+
 .s7-reader-page {
   width: min(560px, 100%);
   padding: 20px 22px;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   user-select: text;
 }
 
@@ -1734,7 +1825,7 @@ body::after {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   padding: 22px 24px;
 }
 
@@ -1800,7 +1891,7 @@ body::after {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   cursor: pointer;
 }
 
@@ -1812,7 +1903,7 @@ body::after {
 
 .s7-home-item:active {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--ink);
+  box-shadow: var(--shadow-sm) var(--shadow-sm) 0 var(--ink);
 }
 
 .s7-home-logo {
@@ -1820,10 +1911,16 @@ body::after {
   height: 36px;
   padding: 2px;
   flex: 0 0 auto;
-  background: var(--surface);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.s7-home-item:hover .s7-home-logo,
+.s7-home-item:focus-visible .s7-home-logo {
+  --surface: var(--theme-ink);
+  --ink: var(--theme-surface);
 }
 
 .s7-home-logo svg {
@@ -1836,25 +1933,26 @@ body::after {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
 .s7-home-name {
   font-family: var(--ui-font);
-  font-size: 14px;
-  line-height: 1.2;
+  font-size: 15px;
+  line-height: 1.15;
 }
 
 .s7-home-desc {
-  font-size: 12px;
-  line-height: 1.35;
-  opacity: 0.86;
+  font-size: 13.5px;
+  line-height: 1.25;
+  opacity: 0.88;
 }
 
 .s7-home-url {
   font-family: var(--mono-font);
-  font-size: 11px;
+  font-size: 12px;
+  margin-top: 2px;
   opacity: 0.68;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2000,7 +2098,7 @@ body::after {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   user-select: text;
 }
 
@@ -2140,7 +2238,7 @@ body::after {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   text-align: center;
 }
 
@@ -2207,7 +2305,7 @@ body::after {
   grid-template-columns: 1fr 1fr;
   margin-bottom: 16px;
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
 }
 
 .display-mode-btn {
@@ -2252,7 +2350,7 @@ body::after {
   font-size: 13.5px;
   text-align: left;
   cursor: pointer;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
 }
 
 .display-preset:hover {
@@ -2306,7 +2404,7 @@ body::after {
   font-family: var(--ui-font);
   font-size: 13px;
   white-space: nowrap;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   cursor: pointer;
 }
 
@@ -2350,7 +2448,7 @@ body::after {
   margin-bottom: 14px;
   border: 1px solid var(--ink);
   background: var(--surface);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   padding: 8px 10px 10px;
 }
 
@@ -2606,7 +2704,7 @@ body::after {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
   display: flex;
   flex-direction: column;
   align-items: center;

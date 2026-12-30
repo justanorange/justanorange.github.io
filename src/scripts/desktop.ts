@@ -96,6 +96,15 @@ function snapToDevicePixel(v: number): number {
   return Math.round(v * dpr) / dpr;
 }
 
+function syncDevicePixelVars(): void {
+  const dpr = window.devicePixelRatio || 1;
+  const root = document.documentElement;
+  const snapPos = (px: number) => `${Math.max(1, Math.round(px * dpr)) / dpr}px`;
+  root.style.setProperty('--shadow-sm', snapPos(1));
+  root.style.setProperty('--shadow', snapPos(2));
+  root.style.setProperty('--shadow-lg', snapPos(3));
+}
+
 const fsDoc = document as Document & {
   webkitFullscreenEnabled?: boolean;
   webkitFullscreenElement?: Element | null;
@@ -316,6 +325,8 @@ function applyPalette(p: PaletteState, autoMode = false, deferHeavy = false): vo
   if (!isDarkHex(palette.surface)) lastLightPalette = { ...palette };
   const root = document.documentElement;
   root.style.setProperty('--desktop', palette.desktop);
+  root.style.setProperty('--theme-surface', palette.surface);
+  root.style.setProperty('--theme-ink', palette.ink);
   root.style.setProperty('--surface', palette.surface);
   root.style.setProperty('--ink', palette.ink);
   syncDisplayWindow();
@@ -2763,6 +2774,7 @@ function watchDevicePixelRatio(): void {
     mq.addEventListener?.(
       'change',
       () => {
+        syncDevicePixelVars();
         layoutIcons();
         for (const rec of windows) applyWindowRect(rec);
         refreshPortraitCanvases();
@@ -2776,6 +2788,7 @@ function watchDevicePixelRatio(): void {
 
 // ---- Init -----------------------------------------------------------------
 
+syncDevicePixelVars();
 applyPalette(palette, followSystemTheme);
 layoutIcons();
 scheduleClock();
