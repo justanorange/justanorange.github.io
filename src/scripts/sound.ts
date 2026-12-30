@@ -58,7 +58,6 @@ function getContext(): AudioContext | null {
       window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return null;
     audioCtx ??= new Ctor({ latencyHint: 'interactive' });
-    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     return audioCtx;
   } catch {
     return null;
@@ -337,8 +336,11 @@ function play(ctx: AudioContext, buffer: AudioBuffer, at: number, input: string,
 
 const pressed = new Map<string, { start: number; button?: MouseButton }>();
 const pending = new Map<string, { at: number; source: AudioBufferSourceNode }>();
+const awaitingResume = new Map<string, { token: number; released: boolean }>();
+let resumeToken = 0;
 
 function cancel(input: string) {
+  awaitingResume.delete(input);
   pressed.delete(input);
   const release = pending.get(input);
   if (release && release.at > release.source.context.currentTime) release.source.stop();
@@ -346,9 +348,17 @@ function cancel(input: string) {
 }
 
 export function resetInputSounds() {
+  awaitingResume.clear();
   pressed.clear();
   keyEnds.clear();
   for (const input of pending.keys()) cancel(input);
+}
+
+function startPress(ctx: AudioContext, input: string, button?: MouseButton, delay = 0) {
+  const buffer = button ? mouseSound(ctx, false, button) : keySound(ctx, input, false);
+  const now = ctx.currentTime + delay;
+  play(ctx, buffer, now, input, button);
+  pressed.set(input, { start: now, button });
 }
 
 function press(input: string, button?: MouseButton, delay = 0) {
@@ -356,16 +366,39 @@ function press(input: string, button?: MouseButton, delay = 0) {
   if (button ? mouseLevel === 0 : !keyboard) return;
   const ctx = getContext();
   if (!ctx) return;
-  const buffer = button ? mouseSound(ctx, false, button) : keySound(ctx, input, false);
-  const now = ctx.currentTime + delay;
-  play(ctx, buffer, now, input, button);
-  pressed.set(input, { start: now, button });
+  if (ctx.state === 'running') {
+    startPress(ctx, input, button, delay);
+    return;
+  }
+  // Never queue audio onto a suspended AudioContext (e.g. pressing Command alone
+  // before a user gesture): otherwise stale keypresses would burst out together
+  // on the next mouse click. Only play if THIS event unlocks the context right away.
+  const token = ++resumeToken;
+  const requestedAt = performance.now();
+  awaitingResume.set(input, { token, released: false });
+  ctx.resume().then(() => {
+    const entry = awaitingResume.get(input);
+    if (!entry || entry.token !== token) return;
+    awaitingResume.delete(input);
+    if (ctx.state !== 'running') return;
+    if (performance.now() - requestedAt > 80) return;
+    if (volume === 0 || (button ? mouseLevel === 0 : !keyboard)) return;
+    startPress(ctx, input, button, delay);
+    if (entry.released) release(input);
+  }).catch(() => {
+    if (awaitingResume.get(input)?.token === token) awaitingResume.delete(input);
+  });
 }
 
 function release(input: string) {
+  const waiting = awaitingResume.get(input);
+  if (waiting) {
+    waiting.released = true;
+    return;
+  }
   const stroke = pressed.get(input);
   pressed.delete(input);
-  if (!stroke || !audioCtx) return;
+  if (!stroke || !audioCtx || audioCtx.state !== 'running') return;
   const { start, button } = stroke;
   const ctx = audioCtx;
   const buffer = button ? mouseSound(ctx, true, button) : keySound(ctx, input, true);
