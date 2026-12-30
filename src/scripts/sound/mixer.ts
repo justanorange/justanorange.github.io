@@ -81,6 +81,48 @@ function mixKeys(ctx: AudioContext, code: string, end: number): GainNode {
   return keyOutput;
 }
 
+// Physical horizontal offsets centered between left/right home hands (G/H, T/Y, B/N).
+const KEY_ROWS: readonly { center: number; halfSpan: number; keys: readonly string[] }[] = [
+  { center: 6, halfSpan: 6.5, keys: ['Escape', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'] },
+  { center: 6.5, halfSpan: 6.5, keys: ['Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', 'Backspace'] },
+  { center: 5.5, halfSpan: 6.5, keys: ['Tab', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight', 'Backslash'] },
+  { center: 5.5, halfSpan: 6.5, keys: ['CapsLock', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote', 'Enter'] },
+  { center: 5.5, halfSpan: 6.0, keys: ['ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', 'ShiftRight'] },
+];
+
+const MAX_KEY_PAN = 0.40;
+
+const KEY_PAN = new Map<string, number>([
+  ['ControlLeft', -0.38],
+  ['AltLeft', -0.28],
+  ['MetaLeft', -0.18],
+  ['IntlBackslash', -0.34],
+  ['Space', 0],
+  ['MetaRight', 0.18],
+  ['AltRight', 0.28],
+  ['ContextMenu', 0.34],
+  ['ControlRight', 0.38],
+  ['ArrowLeft', 0.36],
+  ['ArrowUp', 0.38],
+  ['ArrowDown', 0.38],
+  ['ArrowRight', 0.42],
+]);
+
+for (const row of KEY_ROWS) {
+  row.keys.forEach((code, i) => {
+    const pan = Math.max(-1, Math.min(1, (i - row.center) / row.halfSpan)) * MAX_KEY_PAN;
+    KEY_PAN.set(code, pan);
+  });
+}
+
+function keyPan(code: string): number {
+  const exact = KEY_PAN.get(code);
+  if (exact !== undefined) return exact;
+  if (code.startsWith('Numpad')) return 0.44;
+  if (/^(Insert|Delete|Home|End|PageUp|PageDown)$/.test(code)) return 0.38;
+  return 0;
+}
+
 /** Schedule a stroke at an AudioContext time in seconds and return its cancellable source. */
 export function play(ctx: AudioContext, buffer: AudioBuffer, at: number, input: string, button?: MouseButton): AudioBufferSourceNode {
   const source = ctx.createBufferSource();
@@ -93,7 +135,10 @@ export function play(ctx: AudioContext, buffer: AudioBuffer, at: number, input: 
     pan.connect(getOutput(ctx));
     pan.connect(getMouseRoom(ctx));
   } else {
-    source.connect(mixKeys(ctx, input, at + buffer.duration));
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = keyPan(input);
+    source.connect(pan);
+    pan.connect(mixKeys(ctx, input, at + buffer.duration));
   }
   source.start(at);
   return source;
