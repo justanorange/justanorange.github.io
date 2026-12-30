@@ -981,7 +981,7 @@ body::after {
 
 .s7-alert-box {
   position: relative;
-  width: min(390px, calc(100vw - 32px));
+  width: min(392px, calc(100vw - 32px));
   padding: 20px 22px 16px;
   background: var(--surface);
   color: var(--ink);
@@ -2600,7 +2600,7 @@ body::after {
 
 .boot-card {
   position: relative;
-  width: min(356px, calc(100vw - 32px));
+  width: min(360px, calc(100vw - 32px));
   padding: 26px 32px 22px;
   margin-bottom: 36px;
   background: var(--surface);
