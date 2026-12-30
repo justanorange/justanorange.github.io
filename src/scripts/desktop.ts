@@ -2206,6 +2206,8 @@ function showMenu(name: string): void {
   if (name === 'view') {
     const tileBtn = wrap.querySelector<HTMLButtonElement>('[data-action="tile-windows"]');
     if (tileBtn) tileBtn.disabled = windows.length === 0;
+  }
+  if (name === 'view' || name === 'apple') {
     const supported = canDesktopFullscreen();
     for (const el of Array.from(wrap.querySelectorAll<HTMLElement>('[data-fullscreen-only]'))) {
       el.hidden = !supported;

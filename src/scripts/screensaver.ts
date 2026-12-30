@@ -776,7 +776,6 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
   let fb: BitFB | null = null;
   let blitter: FastLcdBlitter | null = null;
   let hintEl: HTMLDivElement | null = null;
-  let fsBtn: HTMLButtonElement | null = null;
   let hintTimer: number | null = null;
   let enteredFullscreenBySaver = false;
   let rafId = 0;
@@ -808,13 +807,6 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     );
 
   const isFullscreen = (): boolean => Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
-
-  const syncFsButton = () => {
-    if (!fsBtn) return;
-    const active = isFullscreen();
-    fsBtn.textContent = active ? 'Exit Full Screen' : 'Full Screen';
-    fsBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
-  };
 
   const toggleFullscreen = () => {
     if (!canFullscreen()) return;
@@ -851,12 +843,12 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     return [current, ...rest];
   };
 
-  const showHint = (text: string) => {
+  const showHint = (text: string, durationMs = 2600) => {
     if (!hintEl) return;
     hintEl.textContent = text;
     hintEl.classList.add('is-visible');
     if (hintTimer !== null) window.clearTimeout(hintTimer);
-    hintTimer = window.setTimeout(() => hintEl?.classList.remove('is-visible'), 2600);
+    hintTimer = window.setTimeout(() => hintEl?.classList.remove('is-visible'), durationMs);
   };
 
   const syncBackdrop = () => {
@@ -932,7 +924,8 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     if (!overlay) return;
     e.preventDefault();
     e.stopPropagation();
-    if (e.key === ' ' || e.key.toLowerCase() === 'c') {
+    const noMod = !e.metaKey && !e.ctrlKey && !e.altKey;
+    if (noMod && (e.code === 'Space' || e.code === 'KeyC' || e.key === ' ' || e.key.toLowerCase() === 'c')) {
       if (!manualPalette) {
         const cur = activePalette();
         const idx = ALL_PALETTES.findIndex((p) => p.label === cur.label);
@@ -947,7 +940,7 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
       showHint(`Palette: ${activePalette().label} (Space to cycle${fsPart}, Click or Esc to exit)`);
       return;
     }
-    if (e.key.toLowerCase() === 'f' && canFullscreen()) {
+    if (noMod && (e.code === 'KeyF' || e.key.toLowerCase() === 'f') && canFullscreen()) {
       toggleFullscreen();
       return;
     }
@@ -960,8 +953,8 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
 
   const onFullscreenChange = () => {
     if (!isFullscreen()) enteredFullscreenBySaver = false;
-    syncFsButton();
     applyTransformAndOpacity();
+    showHint(isFullscreen() ? 'Full Screen (press F to exit)' : 'Windowed (press F for full screen)');
   };
 
   const open = () => {
@@ -990,19 +983,6 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     hintEl.className = 's7-screensaver-hint';
     overlay.appendChild(hintEl);
 
-    if (canFullscreen()) {
-      fsBtn = document.createElement('button');
-      fsBtn.type = 'button';
-      fsBtn.className = 's7-screensaver-fs';
-      fsBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-      fsBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleFullscreen();
-      });
-      syncFsButton();
-      overlay.appendChild(fsBtn);
-    }
-
     overlay.addEventListener('pointerdown', () => close());
     document.body.appendChild(overlay);
 
@@ -1019,8 +999,9 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     applyTransformAndOpacity();
     showHint(
       canFullscreen()
-        ? 'Click or press Esc to return, Space for palette, F for full screen'
-        : 'Click or press Esc to return, Space for LCD palette',
+        ? 'Press Space for palette, F for full screen, or click to exit'
+        : 'Press Space for palette, or click to exit',
+      3400,
     );
 
     window.addEventListener('keydown', onKeyDown, true);
@@ -1059,7 +1040,6 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     fb = null;
     blitter = null;
     hintEl = null;
-    fsBtn = null;
   };
 
   return {

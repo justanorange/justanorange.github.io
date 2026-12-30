@@ -1434,29 +1434,6 @@ body::after {
   opacity: 1;
 }
 
-.s7-screensaver-fs {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  padding: 5px 12px;
-  background: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
-  font-family: var(--ui-font);
-  font-size: 12.5px;
-  cursor: pointer;
-  opacity: 0.72;
-  transition: opacity 160ms ease;
-}
-
-.s7-screensaver-fs:hover,
-.s7-screensaver-fs:focus-visible {
-  opacity: 1;
-  background: var(--ink);
-  color: var(--surface);
-}
-
 /* ---- MacWeb 1.1 Browser Window ----------------------------------------- */
 
 .s7-window--browser {
