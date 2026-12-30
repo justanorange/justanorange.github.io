@@ -1784,10 +1784,10 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
   if (existing) {
     existing.shaded = false;
     existing.el.classList.remove('is-shaded');
+    setActiveWindow(id);
     if (id === 'browser' && browserUrl && existing.browser) {
       existing.browser.navigate(browserUrl, true);
     }
-    setActiveWindow(id);
     if (id === 'display') syncDisplayWindow();
     requestAnimationFrame(() => existing.syncScroll());
     return;
@@ -1949,6 +1949,7 @@ function openWindow(id: PageId, animate = true, browserUrl?: string, pushHistory
       const avatar = viewport.querySelector<HTMLCanvasElement>('.s7-about-portrait canvas');
       if (avatar) {
         refreshPortrait = () => {
+          if (!avatar.clientWidth) return;
           const size = ditherCanvasSize(avatar.clientWidth, true);
           renderAtkinsonPortrait(avatar, './img/avatar.jpg', size, size, palette.surface, palette.ink).catch(() => {});
         };

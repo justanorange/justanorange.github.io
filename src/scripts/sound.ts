@@ -402,10 +402,10 @@ function release(input: string) {
   const { start, button } = stroke;
   const ctx = audioCtx;
   const buffer = button ? mouseSound(ctx, true, button) : keySound(ctx, input, true);
-  // Trackpads can report both edges in one audio block. Only stretch short
-  // taps. A held button stays silent until the actual release.
+  // Trackpads and mobile virtual keyboards report both edges almost at once.
+  // Stretch only instant taps; a held key or button stays silent until release.
   const now = ctx.currentTime;
-  const at = Math.max(now, start + (button ? 0.080 : 0.030));
+  const at = Math.max(now, start + 0.080);
   const source = play(ctx, buffer, at, input, button);
   if (at > now) {
     pending.set(input, { at, source });
