@@ -1,3 +1,5 @@
+import { keyPerspective } from './perspective';
+
 // Each contact excites a short cluster of resonances. All times below are in ms
 // except AudioContext timestamps (seconds).
 
@@ -119,13 +121,15 @@ function render(
 /** Render one stroke with repeatable resonances and freshly randomized phases. */
 export function keySound(ctx: AudioContext, code: string, up: boolean): AudioBuffer {
   const cap = keyProfile(code);
+  const { gain, presence } = keyPerspective(code);
   const pitch = jitter(0.025) * (up ? 1.14 : 1);
   const duration = cap.duration * jitter(0.07) * (up ? 0.69 : 1);
   const layers: Resonance[] = [
     { hz: cap.body * pitch, spread: 0.42, attack: 2.9, duration: duration * 0.72, weight: up ? 0.46 : 0.69 },
     { hz: cap.contact * pitch, spread: 0.54, attack: 2.2, duration: duration * 0.74, weight: 0.76 },
-    { hz: 2740 * pitch, spread: 0.51, attack: 1.6, duration: 17, weight: 0.39, diffuse: true },
-    { hz: 5520 * pitch, spread: 0.49, attack: 1.1, duration: 13, weight: 0.25, diffuse: true },
+    // Bring out contact noise on closer keys without retuning the resonances.
+    { hz: 2740 * pitch, spread: 0.51, attack: 1.6, duration: 17, weight: 0.39 * gain, diffuse: true },
+    { hz: 5520 * pitch, spread: 0.49, attack: 1.1, duration: 13, weight: 0.25 * presence, diffuse: true },
   ];
   if (cap.wire) {
     // The stabilizer settles slightly after the cap bottoms out.
@@ -142,7 +146,7 @@ export function keySound(ctx: AudioContext, code: string, up: boolean): AudioBuf
     });
   }
   const returnLevel = cap.space ? 0.55 : 0.25;
-  return render(ctx, layers, cap.level * jitter(0.08) * (up ? returnLevel : 1), cap.variation);
+  return render(ctx, layers, cap.level * gain * jitter(0.08) * (up ? returnLevel : 1), cap.variation);
 }
 
 // PointerEvent.button order. All three switches excite the same shell.

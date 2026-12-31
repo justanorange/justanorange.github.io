@@ -35,8 +35,10 @@ Every sound is synthesized in real time via Web Audio API with zero audio files 
 - **Per-key mechanical keyboard synthesizer:**
   - Every physical key (`KeyboardEvent.code`) gets a deterministic acoustic fingerprint via an `FNV-1a` seeded PRNG so each key keeps its own unique pitch, damping, and subtle level across visits and keyboard layouts.
   - Five physical keycap classes — `letter`, `control`, `shift`, `enter`, and `space` — model keycap size and stabilizer mechanics: wide keys add hollow cavity resonance and stabilizer wire shimmer, while `Space` adds a deeper body and staggered two-end return on key release.
-  - Each press synthesizes 12–48 inharmonic resonance modes with fresh randomized phases and micro-jitter, so pressing the same key repeatedly sounds like the same physical key without ever sounding like a cloned sample.
-  - Separate `keydown` and `keyup` strokes with dynamic headroom mixing (`mixKeys`) when multiple keys overlap, plus subtle stereo panning (`±0.40`) mapped to each key's physical horizontal position centered between the left and right home hands (`G/H`, `T/Y`, `B/N`, `Space`).
+  - Each press and release uses fresh phases and small variations in pitch, duration and level. Each resonance layer combines 12 modes for the key mechanism or 48 for diffuse contact noise.
+  - Press and release share a stereo position. When several keys overlap, `mixKeys` reduces their combined level to preserve headroom.
+  - **Laptop keyboard perspective.** [`perspective.ts`](src/scripts/sound/perspective.ts) uses keycap widths and row depth to place each key relative to a listener above and in front of the space bar. `Esc` anchors the far row. Closer rows spread slightly wider in stereo, so left `Shift` sounds just left of `Esc`. Even `↑` and `↓` differ in depth despite sharing a column.
+  - Nearby keys get up to 0.8 dB of extra gain and slightly brighter contact noise. Distance leaves the pitch of each key's resonances unchanged.
 - **Vintage 3-button mouse synthesizer:**
   - Distinct acoustic profiles for **left**, **wheel (middle)**, and **right** buttons with subtle stereo panning, individual travel/shell/snap/rebound/friction weights, and a short procedurally generated stereo desk-reflection impulse (`ConvolverNode` + low-pass filter).
   - Separate `pointerdown` (press) and `pointerup` (lighter spring-back) strokes, including simultaneous multi-button transitions.
@@ -92,7 +94,7 @@ src/
 │   ├── display/            # Appearance, palette persistence and color wheel
 │   ├── calculator/         # Arithmetic and repeated-equals state
 │   ├── screensaver/        # Sprites, scenes, framebuffer and LCD renderer
-│   ├── sound/              # Preferences, stroke synthesis and audio mixing
+│   ├── sound/              # Preferences, keyboard perspective, synthesis and mixing
 │   ├── ui/                 # Shared controls, pointer capture, motion and colors
 │   └── chicago-font.ts     # Generated Chicago 12pt glyph data
 └── styles/system.css       # Ordered imports, ending with responsive and DPI overrides
