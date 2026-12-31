@@ -48,23 +48,23 @@ export const SHOTS: Scene[] = [
       const x = 145 - travel(t, 1.9, 1, 47) + travel(t, 3.4, 1.3, 39);
       const y = 110 - travel(t, 1.9, 1, 48) + travel(t, 3.4, 1.3, 55);
       if (t >= 3.1 && t < 5.6) {
-        fb.fillRect(60, 53, 62, 18, 1);
-        fb.drawText(66, 54, 'Projects', 0);
-        fb.fillRect(62, 73, 146, 96, 1);
-        fb.fillRect(60, 71, 146, 96, 0);
-        fb.rect(60, 71, 146, 96, 1);
+        fb.fillRect(58, 53, fb.textWidth('Projects') + 12, 18, 1);
+        fb.drawText(64, 54, 'Projects', 0);
+        fb.fillRect(60, 73, 146, 96, 1);
+        fb.fillRect(58, 71, 146, 96, 0);
+        fb.rect(58, 71, 146, 96, 1);
         const names = ['Kranz', 'Floven', 'Raylay', 'RMP'];
         for (let i = 0; i < names.length; i++) {
           const row = 72 + i * 18;
           const selected = y >= row && y < row + 18;
-          if (selected) fb.fillRect(61, row, 144, 18, 1);
-          fb.drawText(78, row + 1, names[i], selected ? 0 : 1);
+          if (selected) fb.fillRect(59, row, 144, 18, 1);
+          fb.drawText(76, row + 1, names[i], selected ? 0 : 1);
         }
-        fb.hline(61, 146, 144, 1);
-        fb.drawText(78, 148, 'Browse Live Sites', 1);
+        fb.hline(59, 146, 144, 1);
+        fb.drawText(76, 148, 'Browse Live Sites', 1);
       }
       const bounds = [49, 75, 161, 121] as const;
-      if (drawOpeningFrames(fb, t - 5.6, [61, 108, 144, 18], bounds)) {
+      if (drawOpeningFrames(fb, t - 5.6, [59, 108, 144, 18], bounds)) {
         drawInfoWindow(fb, ...bounds, 'Raylay', BMP_RAYLAY,
           ['Rooms, WebRTC &', 'P2P in TypeScript.'], 'Open');
       }

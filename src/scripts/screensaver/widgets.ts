@@ -8,9 +8,9 @@ export function drawMenuBar(fb: BitFB, now: Date, y = 0): void {
   fb.hline(0, y + 18, fb.w, 1);
   fb.blit(BMP_ORANGE, 12, y + 4);
   fb.drawText(32, y + 1, 'File', 1);
-  fb.drawText(66, y + 1, 'Projects', 1);
-  fb.drawText(128, y + 1, 'View', 1);
-  fb.drawText(166, y + 1, 'Special', 1);
+  fb.drawText(64, y + 1, 'Projects', 1);
+  fb.drawText(130, y + 1, 'View', 1);
+  fb.drawText(167, y + 1, 'Special', 1);
   const hh = now.getHours() % 12 || 12;
   const mm = String(now.getMinutes()).padStart(2, '0');
   const clockStr = `${hh}:${mm} ${now.getHours() < 12 ? 'AM' : 'PM'}`;
