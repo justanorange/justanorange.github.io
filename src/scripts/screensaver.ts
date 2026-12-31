@@ -2,12 +2,13 @@ import { canFullscreen, isFullscreen, setFullscreen } from './fullscreen';
 import { BitFB } from './screensaver/framebuffer';
 import { FastLcdBlitter, LCD_PITCH } from './screensaver/lcd';
 import { ALL_PALETTES, type SaverPalette } from './screensaver/palettes';
-import { SHOT_DURATION, WAVE_SEC, type Shot, nextShuffledBag } from './screensaver/scenes';
+import { SHOT_DURATION, WAVE_SEC, type ShotHistory, createShotHistory } from './screensaver/scenes';
 
 const SCENE_W = 280;
 const SCENE_H = 200;
 const CSS_PITCH = 10; // 2800 × 2000 CSS pixels, supersampled at LCD_PITCH
 const SCENE_FPS = 60;
+const CURSOR_IDLE_MS = 1500;
 
 export type ScreensaverController = {
   open: () => void;
@@ -25,18 +26,20 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
   let blitter: FastLcdBlitter | null = null;
   let hintEl: HTMLDivElement | null = null;
   let hintTimer: number | null = null;
+  let cursorTimer: number | null = null;
   let enteredFullscreenBySaver = false;
   let rafId = 0;
   let lastTs = 0;
   let shotElapsed = 0;
+  let shotEnd = SHOT_DURATION;
   let sceneFrame = -1;
   let wasWaving = false;
   let visibleLeft = 0;
   let visibleWidth = SCENE_W;
   let activePalette: SaverPalette;
   let paletteIndex = -1;
-  let bag: Shot[] = [];
-  let currentShot: Shot;
+  let history: ShotHistory;
+  let pendingStep: 1 | -1 | null = null;
 
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const isReduced = () => motion.matches;
@@ -67,6 +70,16 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
     }, durationMs);
   };
 
+  const scheduleCursorHide = () => {
+    if (!overlay) return;
+    overlay.classList.remove('is-cursor-hidden');
+    if (cursorTimer !== null) window.clearTimeout(cursorTimer);
+    cursorTimer = window.setTimeout(() => {
+      cursorTimer = null;
+      overlay?.classList.add('is-cursor-hidden');
+    }, CURSOR_IDLE_MS);
+  };
+
   const syncBackdrop = () => {
     if (overlay) overlay.style.background = activePalette.bg;
   };
@@ -74,9 +87,9 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
   const drawCurrentShot = (force = false) => {
     if (!fb || !ctx || !blitter) return;
     const reduced = isReduced();
-    const animate = currentShot.scene.animated && !reduced;
+    const animate = history.current.scene.animated && !reduced;
     const frame = animate ? Math.floor(shotElapsed * SCENE_FPS) : 0;
-    const exiting = shotElapsed >= SHOT_DURATION - WAVE_SEC;
+    const exiting = shotElapsed >= shotEnd - WAVE_SEC;
     const waving = !reduced && (shotElapsed < WAVE_SEC || exiting);
     const responseTime = animate && !force && !waving && !wasWaving && sceneFrame >= 0
       ? (frame - sceneFrame) / SCENE_FPS
@@ -85,7 +98,7 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
     // Cap widget and pointer updates separately from the wave and camera.
     if (force || frame !== sceneFrame) {
       sceneFrame = frame;
-      currentShot.scene.draw(fb, new Date(), animate ? shotElapsed : undefined);
+      history.current.scene.draw(fb, new Date(), animate ? shotElapsed : undefined);
     } else if (!waving && !wasWaving) {
       return;
     }
@@ -93,22 +106,23 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
     const wave = waving ? {
       left: visibleLeft,
       width: visibleWidth,
-      progress: (exiting ? shotElapsed - (SHOT_DURATION - WAVE_SEC) : shotElapsed) / WAVE_SEC,
+      progress: (exiting ? shotElapsed - (shotEnd - WAVE_SEC) : shotElapsed) / WAVE_SEC,
       exiting,
     } : undefined;
     blitter.blit(fb, ctx, activePalette, wave, responseTime);
   };
 
   const advanceShot = () => {
-    if (bag.length === 0) bag = nextShuffledBag(currentShot);
-    currentShot = bag.shift()!;
-    shotElapsed -= SHOT_DURATION;
+    history.move(pendingStep ?? 1);
+    pendingStep = null;
+    shotElapsed = Math.max(0, shotElapsed - shotEnd);
+    shotEnd = SHOT_DURATION;
     sceneFrame = -1;
   };
 
   const applyTransform = () => {
     if (!stageEl) return;
-    const shot = currentShot.scene;
+    const shot = history.current.scene;
     const frac = isReduced() ? 0.5 : Math.min(1, shotElapsed / SHOT_DURATION);
 
     const vw = window.innerWidth;
@@ -120,7 +134,7 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
     const panScale = calculator || typing ? Math.min(baseScale, vw / 1440, vh / 900) : baseScale;
     // Tilt the keypad the other way in portrait so the bottom row sits under the readout.
     const tilt = calculator && vw < vh ? -1 : 1;
-    const [dx, dy] = currentShot.direction;
+    const [dx, dy] = history.current.direction;
     const tx = dx * (2 * frac - 1) * panScale;
     const ty = dy * (2 * frac - 1) * panScale;
 
@@ -167,7 +181,7 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
     lastTs = ts;
     shotElapsed += dt;
 
-    if (shotElapsed >= SHOT_DURATION) advanceShot();
+    if (shotElapsed >= shotEnd) advanceShot();
     applyTransform();
     drawCurrentShot();
     if (!isReduced()) rafId = requestAnimationFrame(loop);
@@ -176,6 +190,8 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
   const onMotionChange = () => {
     if (rafId) cancelAnimationFrame(rafId);
     lastTs = 0;
+    // Complete a requested step immediately when motion is disabled mid-wave.
+    if (pendingStep !== null) advanceShot();
     if (isReduced()) shotElapsed = SHOT_DURATION / 2;
     rafId = isReduced() ? 0 : requestAnimationFrame(loop);
     applyTransform();
@@ -197,13 +213,31 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
     }
   };
 
+  const stepShot = (dir: 1 | -1) => {
+    pendingStep = dir;
+    if (isReduced()) {
+      advanceShot();
+      shotElapsed = SHOT_DURATION / 2;
+      applyTransform();
+      drawCurrentShot(true);
+      return;
+    }
+    // Finish any incoming wave, and never shorten or restart an outgoing one.
+    shotEnd = Math.min(shotEnd, Math.max(shotElapsed, WAVE_SEC) + WAVE_SEC);
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (!overlay) return;
     e.preventDefault();
     e.stopPropagation();
+    if (e.repeat) return;
     const noMod = !e.metaKey && !e.ctrlKey && !e.altKey;
-    if (noMod && (e.code === 'Space' || e.code === 'KeyC' || e.key === ' ' || e.key.toLowerCase() === 'c')) {
+    if (noMod && (e.code === 'Space' || e.key === ' ')) {
       cyclePalette(1, false);
+      return;
+    }
+    if (noMod && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      stepShot(e.key === 'ArrowRight' ? 1 : -1);
       return;
     }
     if (noMod && (e.code === 'KeyF' || e.key.toLowerCase() === 'f') && canFullscreen()) {
@@ -220,6 +254,7 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
   const onFullscreenChange = () => {
     if (!isFullscreen()) enteredFullscreenBySaver = false;
     applyTransform();
+    scheduleCursorHide();
     showHint(isFullscreen() ? 'Full Screen (press F to exit)' : 'Windowed (press F for full screen)');
   };
 
@@ -250,6 +285,9 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
     overlay.appendChild(hintEl);
 
     let touchStart: { id: number; x: number; y: number } | null = null;
+    overlay.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') scheduleCursorHide();
+    });
     overlay.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') {
         close();
@@ -276,11 +314,13 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
     activePalette = getTheme();
     paletteIndex = ALL_PALETTES.findIndex((p) => p.label === activePalette.label);
     lastTs = 0;
-    bag = nextShuffledBag();
-    currentShot = bag.shift()!;
+    history = createShotHistory();
+    pendingStep = null;
     shotElapsed = isReduced() ? SHOT_DURATION / 2 : 0;
+    shotEnd = SHOT_DURATION;
 
     syncBackdrop();
+    scheduleCursorHide();
     applyTransform();
     drawCurrentShot(true);
     const isTouchOnly =
@@ -311,6 +351,10 @@ export function createScreensaver(getTheme: () => SaverPalette): ScreensaverCont
     if (hintTimer !== null) {
       window.clearTimeout(hintTimer);
       hintTimer = null;
+    }
+    if (cursorTimer !== null) {
+      window.clearTimeout(cursorTimer);
+      cursorTimer = null;
     }
     window.removeEventListener('keydown', onKeyDown, true);
     window.removeEventListener('resize', onResize);

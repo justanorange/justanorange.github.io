@@ -5,14 +5,20 @@
   inset: 0;
   z-index: 12000;
   background: #c8c2b2;
-  /* The LCD scene already draws its own pointer. */
-  cursor: none;
+  cursor: pointer;
   overflow: hidden;
   user-select: none;
   touch-action: none;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Hide the system pointer after mouse inactivity, including on the fullscreen root. */
+html:has(.s7-screensaver.is-cursor-hidden),
+.s7-screensaver.is-cursor-hidden,
+.s7-screensaver.is-cursor-hidden * {
+  cursor: none;
 }
 
 .s7-screensaver-stage {

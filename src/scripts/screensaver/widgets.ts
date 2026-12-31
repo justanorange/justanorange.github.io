@@ -114,7 +114,7 @@ export function drawInfoWindow(
   let cy = y + 27;
   const cx = x + 10;
   const right = x + w - 24;
-  fb.blit(icon, cx, cy);
+  fb.blit(icon, cx, cy + Math.max(0, Math.round((15 - icon.h) / 2)));
   fb.drawText(cx + icon.w + 8, cy + 1, title, 1);
   fb.drawText(cx + icon.w + 9, cy + 1, title, 1);
   cy += Math.max(icon.h, 16) + 5;
@@ -158,11 +158,11 @@ export function drawCalculatorWidget(fb: BitFB, x: number, y: number, elapsed: n
   const index = Math.floor(step);
   const display = displays[Math.max(0, Math.min(index + 1, keysPressed.length))];
   const pressed = index >= 0 && index < keysPressed.length && step - index < 0.28 ? keysPressed[index] : undefined;
-  const w = 124;
+  const w = 122;
   const h = 142;
   drawWindowFrame(fb, x, y, w, h, 'Calculator', true, false);
-  fb.rect(x + 8, y + 26, w - 16, 18, 1);
-  fb.drawText(x + w - 14 - fb.textWidth(display), y + 27, display, 1);
+  fb.rect(x + 14, y + 26, 94, 18, 1);
+  fb.drawText(x + 102 - fb.textWidth(display), y + 27, display, 1);
   const keys = ['C', '=', '/', '*', '7', '8', '9', '-', '4', '5', '6', '+', '1', '2', '3', '.'];
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 4; c++) {

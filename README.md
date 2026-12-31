@@ -54,7 +54,8 @@ Every sound is synthesized in real time via Web Audio API with zero audio files 
 - **Palette** starts with the desktop colours and stays fixed across scenes until you change it.
 - **Viewport-aware scaling:** adapts to portrait and landscape screens (including 360px mobile) while guaranteeing full rotated-canvas coverage during the entire glide.
 - **Controls:**
-  - `Space` or `C` advances from the current theme in this order: Classic LCD, Paper, Platinum, Bondi, Solarized, Midnight, Amber, Forest, Game Boy, then back to Classic LCD. With custom desktop colours, the first press selects Classic LCD.
+  - `Space` advances from the current theme in this order: Classic LCD, Paper, Platinum, Bondi, Solarized, Midnight, Amber, Forest, Game Boy, then back to Classic LCD. With custom desktop colours, the first press selects Classic LCD.
+  - `←` / `→` step backward and forward through recent scenes (with a 12-scene history before drawing new shuffled scenes) using the pixel wave transition.
   - `F` toggles Full Screen on any keyboard layout. Click or press `Esc` to exit.
   - Touch: horizontal swipe cycles palettes, tap returns to the desktop.
 

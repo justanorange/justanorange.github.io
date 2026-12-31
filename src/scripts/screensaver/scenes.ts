@@ -85,17 +85,17 @@ export const SHOTS: Scene[] = [
       fb.hline(42, 89, 215, 1);
       fb.hline(42, 91, 215, 1);
       fb.drawText(88, 75, '4 items   Open Source');
-      drawDesktopIcon(fb, BMP_KRANZ, 'Kranz', 64, 105);
+      drawDesktopIcon(fb, BMP_KRANZ, 'Kranz', 62, 103);
       drawDesktopIcon(fb, BMP_FLOVEN, 'Floven', 114, 105, t >= 3.6);
       drawDesktopIcon(fb, BMP_RAYLAY, 'Raylay', 164, 105);
-      drawDesktopIcon(fb, BMP_RMP, 'RMP', 214, 105);
-      const bounds = [85, 70, 170, 127] as const;
+      drawDesktopIcon(fb, BMP_RMP, 'RMP', 214, 107);
+      const bounds = [94, 70, 170, 127] as const;
       if (drawOpeningFrames(fb, t - 4.1, [114, 105, 16, 13], bounds)) {
         drawInfoWindow(fb, ...bounds, 'Floven', BMP_FLOVEN,
           ['One contract from', 'track() to TTL.', 'ClickHouse SDK.']);
       }
       // Arc clear of the heading and continue to the scroll thumb.
-      const x = 168 - travel(t, 2.2, 1.2, 48) + travel(t, 5.2, 1.65, 127);
+      const x = 168 - travel(t, 2.2, 1.2, 48) + travel(t, 5.2, 1.65, 135);
       const y = 95 + travel(t, 2.2, 1.2, 18) - travel(t, 5.1, 0.8, 25) + travel(t, 6, 0.9, 29);
       fb.blit(BMP_CURSOR, x, y);
     },
@@ -114,8 +114,8 @@ export const SHOTS: Scene[] = [
       const count = Math.max(0, Math.floor((t - 2) * 3));
       const line = '$ ' + command.slice(0, count);
       fb.drawText(80, 84, line);
-      if (t >= 5.2) {
-        const status = t < 6.1 ? 'Starting...' : 'Running' + '.'.repeat(Math.floor((t - 6.1) / 0.45) % 4);
+      if (t >= 5.1) {
+        const status = t < 6.9 ? 'Starting' + '.'.repeat(Math.floor((t - 5.1) / 0.45) % 4) : 'Running';
         fb.drawText(80 + fb.textWidth('$ '), 105, status);
       } else if (Math.floor(t * 2) % 2 === 0 || (count > 0 && count < command.length)) {
         fb.fillRect(81 + fb.textWidth(line), 87, 6, 11, 1);
@@ -289,7 +289,7 @@ export const SHOTS: Scene[] = [
       drawMenuBar(fb, now);
       drawWindowFrame(fb, 16, 26, 248, 164, 'Sound', true, false);
       fb.drawText(28, 51, 'Volume');
-      fb.rect(43, 71, 5, 107, 1);
+      fb.rect(42, 71, 7, 107, 1);
       for (let i = 0; i < 8; i++) {
         fb.hline(51, 75 + i * 14, 5, 1);
         fb.drawText(60, 67 + i * 14, String(7 - i));
@@ -300,20 +300,23 @@ export const SHOTS: Scene[] = [
         fb.set(95 + i, 68 - i, 1);
       }
       fb.drawText(113, 56, 'Keyboard sounds');
-      fb.drawText(94, 83, 'Mouse clicks');
-      fb.rect(100, 106, 140, 5, 1);
+      fb.drawText(94, 80, 'Mouse clicks');
+      fb.rect(100, 102, 140, 7, 1);
       const labels = ['Off', 'Soft', 'Medium', 'Loud'];
       for (let i = 0; i < labels.length; i++) {
         const x = 104 + i * 44;
-        fb.vline(x, 114, 5, 1);
-        fb.drawText(x - Math.floor(fb.textWidth(labels[i]) / 2), 121, labels[i]);
+        fb.vline(x, 116, 4, 1);
+        fb.drawText(x - Math.floor(fb.textWidth(labels[i]) / 2), 122, labels[i]);
       }
-      for (const [x, y] of [[45, 103], [192, 108]]) {
-        fb.fillRect(x - 12, y - 6, 25, 13, 0);
-        fb.rect(x - 12, y - 6, 25, 13, 1);
-        fb.hline(x - 7, y - 2, 15, 1);
-        fb.hline(x - 7, y + 2, 15, 1);
-      }
+      // Match the proportions of the real Sound panel thumbs (horizontal on volume, vertical on mouse).
+      fb.fillRect(45 - 9, 103 - 5, 19, 11, 0);
+      fb.rect(45 - 9, 103 - 5, 19, 11, 1);
+      fb.hline(45 - 5, 103 - 2, 11, 1);
+      fb.hline(45 - 5, 103 + 2, 11, 1);
+      fb.fillRect(192 - 5, 105 - 9, 11, 19, 0);
+      fb.rect(192 - 5, 105 - 9, 11, 19, 1);
+      fb.vline(192 - 2, 105 - 5, 11, 1);
+      fb.vline(192 + 2, 105 - 5, 11, 1);
       fb.rect(174, 153, 70, 22, 1);
       fb.rect(176, 155, 66, 18, 1);
       fb.drawText(200, 156, 'OK');
@@ -324,7 +327,11 @@ export const SHOTS: Scene[] = [
 
 // Six screen-space half-glides, each off both axes of the tilted UI.
 const DIRECTIONS = [[110, 0], [-110, 0], [0, 78], [0, -78], [102, -59], [-102, 59]] as const;
+const GROUP_SIZE = 3; // One action and two stills.
+const HISTORY_LIMIT = 12;
 export type Shot = { scene: Scene; direction: typeof DIRECTIONS[number] };
+export type ShotHistory = { readonly current: Shot; move: (step: 1 | -1) => void };
+type HistorySide = { visited: Shot[]; upcoming: Shot[] };
 
 function shuffle<T>(items: T[]): T[] {
   for (let i = items.length - 1; i > 0; i--) {
@@ -334,8 +341,8 @@ function shuffle<T>(items: T[]): T[] {
   return items;
 }
 
-/** Each action is followed by two stills. Open one project and show the other already open. */
-export function nextShuffledBag(last?: Shot): Shot[] {
+/** Shuffle a cycle in traversal order. Phase zero places an action first. */
+export function nextShuffledBag(last?: Shot, step: 1 | -1 = 1, phase = 0): Shot[] {
   const windows = SHOTS.filter((s) => s.id === 'raylay' || s.id === 'floven');
   const quietWindow = windows[Math.floor(Math.random() * windows.length)];
   const actions = shuffle(SHOTS.filter((s) => s.animated && s !== quietWindow));
@@ -346,6 +353,12 @@ export function nextShuffledBag(last?: Shot): Shot[] {
     scene.id === 'calculator' || scene.id === 'web' ? projects.pop()! : stills.pop()!,
     stills.pop()!,
   ]);
+
+  // A history eviction can leave either end partway through an action and its two stills.
+  if (step < 0) scenes.reverse();
+  const offset = step > 0 ? phase : GROUP_SIZE - 1 - phase;
+  scenes.push(...scenes.splice(0, offset));
+  if (scenes[0].id === last?.scene.id) scenes.push(...scenes.splice(0, GROUP_SIZE));
 
   // Shuffling copies the list but preserves the direction tuples across bags.
   let previous = last?.direction;
@@ -359,4 +372,33 @@ export function nextShuffledBag(last?: Shot): Shot[] {
     previous = direction;
     return { scene, direction };
   });
+}
+
+/** Keep the current shot and eleven neighbours. Each end draws its own shuffled sequence. */
+export function createShotHistory(): ShotHistory {
+  const past: HistorySide = { visited: [], upcoming: [] };
+  const future: HistorySide = { visited: [], upcoming: nextShuffledBag() };
+  let current = future.upcoming.shift()!;
+  let phase = 0;
+
+  function move(step: 1 | -1): void {
+    const from = step > 0 ? future : past;
+    const to = step > 0 ? past : future;
+    phase = (phase + step + GROUP_SIZE) % GROUP_SIZE;
+    to.visited.push(current);
+    if (to.visited.length === HISTORY_LIMIT) {
+      to.visited.shift();
+      // Beyond this new edge the next shuffle must match a different phase and direction.
+      to.upcoming = [];
+    }
+    if (!from.visited.length && !from.upcoming.length) {
+      from.upcoming = nextShuffledBag(current, step, phase);
+    }
+    current = from.visited.pop() ?? from.upcoming.shift()!;
+  }
+
+  return {
+    get current() { return current; },
+    move,
+  };
 }
