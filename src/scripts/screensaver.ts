@@ -1,19 +1,13 @@
 import { canFullscreen, isFullscreen, setFullscreen } from './fullscreen';
 import { BitFB } from './screensaver/framebuffer';
 import { FastLcdBlitter, LCD_PITCH } from './screensaver/lcd';
-import {
-  ALL_PALETTES,
-  LIGHT_PALETTES,
-  buildThemePalettes,
-  type SaverPalette,
-  type ThemeSnapshot,
-} from './screensaver/palettes';
-import { SHOTS, nextShuffledBag } from './screensaver/scenes';
+import { ALL_PALETTES, type SaverPalette } from './screensaver/palettes';
+import { SHOT_DURATION, WAVE_SEC, type Shot, nextShuffledBag } from './screensaver/scenes';
 
 const SCENE_W = 280;
 const SCENE_H = 200;
-const SHOT_DURATION = 9.5;
-const FADE_SEC = 1.2;
+const CSS_PITCH = 10; // 2800 × 2000 CSS pixels, supersampled at LCD_PITCH
+const SCENE_FPS = 60;
 
 export type ScreensaverController = {
   open: () => void;
@@ -22,7 +16,7 @@ export type ScreensaverController = {
 };
 
 /** Allocate canvases on open and release them and global handlers on close. */
-export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverController {
+export function createScreensaver(getTheme: () => SaverPalette): ScreensaverController {
   let overlay: HTMLDivElement | null = null;
   let stageEl: HTMLDivElement | null = null;
   let canvas: HTMLCanvasElement | null = null;
@@ -35,11 +29,14 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
   let rafId = 0;
   let lastTs = 0;
   let shotElapsed = 0;
-  let shotPalettes: SaverPalette[] = LIGHT_PALETTES;
-  let paletteIdx = 0;
-  let manualPalette = false;
-  let bag: number[] = [];
-  let currentShot = 0;
+  let sceneFrame = -1;
+  let wasWaving = false;
+  let visibleLeft = 0;
+  let visibleWidth = SCENE_W;
+  let activePalette: SaverPalette;
+  let paletteIndex = -1;
+  let bag: Shot[] = [];
+  let currentShot: Shot;
 
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const isReduced = () => motion.matches;
@@ -59,11 +56,6 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     });
   };
 
-  const activePalette = (): SaverPalette => {
-    const list = manualPalette ? ALL_PALETTES : shotPalettes;
-    return list[paletteIdx % list.length];
-  };
-
   const showHint = (text: string, durationMs = 2600) => {
     if (!hintEl) return;
     hintEl.textContent = text;
@@ -76,57 +68,96 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
   };
 
   const syncBackdrop = () => {
-    if (overlay) overlay.style.background = activePalette().bg;
+    if (overlay) overlay.style.background = activePalette.bg;
   };
 
-  const drawCurrentShot = () => {
+  const drawCurrentShot = (force = false) => {
     if (!fb || !ctx || !blitter) return;
-    SHOTS[currentShot].draw(fb, new Date());
-    blitter.blit(fb, ctx, activePalette());
+    const reduced = isReduced();
+    const animate = currentShot.scene.animated && !reduced;
+    const frame = animate ? Math.floor(shotElapsed * SCENE_FPS) : 0;
+    const exiting = shotElapsed >= SHOT_DURATION - WAVE_SEC;
+    const waving = !reduced && (shotElapsed < WAVE_SEC || exiting);
+    const responseTime = animate && !force && !waving && !wasWaving && sceneFrame >= 0
+      ? (frame - sceneFrame) / SCENE_FPS
+      : 0;
+
+    // Cap widget and pointer updates separately from the wave and camera.
+    if (force || frame !== sceneFrame) {
+      sceneFrame = frame;
+      currentShot.scene.draw(fb, new Date(), animate ? shotElapsed : undefined);
+    } else if (!waving && !wasWaving) {
+      return;
+    }
+    wasWaving = waving;
+    const wave = waving ? {
+      left: visibleLeft,
+      width: visibleWidth,
+      progress: (exiting ? shotElapsed - (SHOT_DURATION - WAVE_SEC) : shotElapsed) / WAVE_SEC,
+      exiting,
+    } : undefined;
+    blitter.blit(fb, ctx, activePalette, wave, responseTime);
   };
 
   const advanceShot = () => {
     if (bag.length === 0) bag = nextShuffledBag(currentShot);
     currentShot = bag.shift()!;
-    shotElapsed = 0;
-    if (!manualPalette && shotPalettes.length > 1) {
-      paletteIdx = (paletteIdx + 1) % shotPalettes.length;
-      syncBackdrop();
-    }
-    drawCurrentShot();
+    shotElapsed -= SHOT_DURATION;
+    sceneFrame = -1;
   };
 
-  const applyTransformAndOpacity = () => {
+  const applyTransform = () => {
     if (!stageEl) return;
-    const shot = SHOTS[currentShot];
+    const shot = currentShot.scene;
     const frac = isReduced() ? 0.5 : Math.min(1, shotElapsed / SHOT_DURATION);
-
-    let opacity = 1;
-    if (!isReduced()) {
-      if (shotElapsed < FADE_SEC) opacity = shotElapsed / FADE_SEC;
-      else if (shotElapsed > SHOT_DURATION - FADE_SEC) {
-        opacity = Math.max(0, (SHOT_DURATION - shotElapsed) / FADE_SEC);
-      }
-    }
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const baseScale = Math.max(0.35, Math.min(1.35, Math.hypot(vw, vh) / Math.hypot(1280, 800)));
-    const tx = (shot.fromX + (shot.toX - shot.fromX) * frac) * baseScale;
-    const ty = (shot.fromY + (shot.toY - shot.fromY) * frac) * baseScale;
+    // Keep the keys and typed commands in view on narrow screens.
+    const calculator = shot.id === 'calculator';
+    const typing = shot.id === 'kranz' || shot.focusAt !== undefined;
+    const panScale = calculator || typing ? Math.min(baseScale, vw / 1440, vh / 900) : baseScale;
+    // Tilt the keypad the other way in portrait so the bottom row sits under the readout.
+    const tilt = calculator && vw < vh ? -1 : 1;
+    const [dx, dy] = currentShot.direction;
+    const tx = dx * (2 * frac - 1) * panScale;
+    const ty = dy * (2 * frac - 1) * panScale;
 
-    // Ensure the rotated 2800x2000 LCD canvas (rotateX 26deg, rotateZ 24deg)
-    // always covers the full viewport across the entire glide on any aspect ratio.
-    const maxTx = Math.max(Math.abs(shot.fromX), Math.abs(shot.toX)) * baseScale;
-    const maxTy = Math.max(Math.abs(shot.fromY), Math.abs(shot.toY)) * baseScale;
-    const coverW = (0.914 * (vw + 2 * maxTx) + 0.452 * (vh + 2 * maxTy)) / 2800;
-    const coverH = (0.407 * (vw + 2 * maxTx) + 1.016 * (vh + 2 * maxTy)) / 2000;
-    const minCover = Math.max(coverW, coverH) * 1.03;
-    const vwScale = Math.max(minCover, baseScale * shot.scale);
+    // Project the viewport (including the full glide) back onto the LCD.
+    // Limit off-centre framing so the edges stay covered even in portrait.
+    const maxTx = Math.abs(dx) * panScale;
+    const maxTy = Math.abs(dy) * panScale;
+    const coverW = (0.914 * (vw + 2 * maxTx) + 0.452 * (vh + 2 * maxTy)) * 1.03;
+    const coverH = (0.407 * (vw + 2 * maxTx) + 1.016 * (vh + 2 * maxTy)) * 1.03;
+    const width = SCENE_W * CSS_PITCH;
+    const height = SCENE_H * CSS_PITCH;
+    const scale = calculator ? Math.min(baseScale * shot.scale, vh / 1120) : baseScale * shot.scale;
+    const vwScale = Math.max(coverW / width, coverH / height, scale);
+    const offset = (focus: number, size: number, cover: number) => {
+      const limit = Math.max(0, (size - cover / vwScale) / 2);
+      return Math.max(-limit, Math.min(limit, size / 2 - focus * CSS_PITCH));
+    };
+    let focusX = shot.focusX;
+    if (shot.focusAt !== undefined) {
+      // Follow the address on phones where the whole word cannot fit.
+      const pitchX = 0.914 * vwScale * CSS_PITCH;
+      const overflow = Math.max(0, 52 - (vw / 2 - maxTx) / pitchX);
+      const progress = isReduced() ? 1 : Math.min(1, Math.max(0, (shotElapsed - 4) / (shot.focusAt - 4)));
+      focusX += overflow * (2 * progress - 1);
+    }
+    const x = offset(focusX, width, coverW);
+    const y = offset(shot.focusY, height, coverH);
 
-    stageEl.style.opacity = opacity.toFixed(3);
+    // Sweep across the visible crop, avoiding a long empty interval while
+    // offscreen cells at either end of the framebuffer change size.
+    visibleWidth = (0.914 * vw + 0.452 * vh) / (vwScale * CSS_PITCH);
+    const centre = width / 2 - x - (0.914 * tx + tilt * 0.452 * ty) / vwScale;
+    visibleLeft = centre / CSS_PITCH - visibleWidth / 2;
+
     stageEl.style.transform =
-      `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${vwScale.toFixed(3)}) rotateX(26deg) rotateZ(24deg)`;
+      `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${vwScale.toFixed(3)}) ` +
+      `rotateX(26deg) rotateZ(${tilt * 24}deg) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   };
 
   const loop = (ts: number) => {
@@ -136,38 +167,33 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     lastTs = ts;
     shotElapsed += dt;
 
-    if (shotElapsed >= SHOT_DURATION) {
-      if (stageEl) stageEl.style.opacity = '0';
-      advanceShot();
-    }
-    applyTransformAndOpacity();
+    if (shotElapsed >= SHOT_DURATION) advanceShot();
+    applyTransform();
+    drawCurrentShot();
     if (!isReduced()) rafId = requestAnimationFrame(loop);
   };
 
   const onMotionChange = () => {
     if (rafId) cancelAnimationFrame(rafId);
     lastTs = 0;
+    if (isReduced()) shotElapsed = SHOT_DURATION / 2;
     rafId = isReduced() ? 0 : requestAnimationFrame(loop);
-    applyTransformAndOpacity();
+    applyTransform();
+    drawCurrentShot(true);
   };
 
   const cyclePalette = (dir: 1 | -1 = 1, viaTouch = false) => {
-    if (!manualPalette) {
-      const cur = activePalette();
-      const idx = ALL_PALETTES.findIndex((p) => p.label === cur.label);
-      manualPalette = true;
-      const start = idx < 0 && dir < 0 ? 0 : idx;
-      paletteIdx = (start + dir + ALL_PALETTES.length) % ALL_PALETTES.length;
-    } else {
-      paletteIdx = (paletteIdx + dir + ALL_PALETTES.length) % ALL_PALETTES.length;
-    }
+    // Custom colours sit outside the cycle. Enter at the first or last item.
+    const start = paletteIndex < 0 && dir < 0 ? 0 : paletteIndex;
+    paletteIndex = (start + dir + ALL_PALETTES.length) % ALL_PALETTES.length;
+    activePalette = ALL_PALETTES[paletteIndex];
     syncBackdrop();
-    drawCurrentShot();
+    drawCurrentShot(true);
     if (viaTouch) {
-      showHint(`Palette: ${activePalette().label} (swipe for next, tap to return)`);
+      showHint(`Palette: ${activePalette.label} (swipe for next, tap to return)`);
     } else {
       const fsPart = canFullscreen() ? ', F for full screen' : '';
-      showHint(`Palette: ${activePalette().label} (Space to cycle${fsPart}, Click or Esc to exit)`);
+      showHint(`Palette: ${activePalette.label} (Space to cycle${fsPart}, Click or Esc to exit)`);
     }
   };
 
@@ -188,12 +214,12 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
   };
 
   const onResize = () => {
-    applyTransformAndOpacity();
+    applyTransform();
   };
 
   const onFullscreenChange = () => {
     if (!isFullscreen()) enteredFullscreenBySaver = false;
-    applyTransformAndOpacity();
+    applyTransform();
     showHint(isFullscreen() ? 'Full Screen (press F to exit)' : 'Windowed (press F for full screen)');
   };
 
@@ -247,17 +273,16 @@ export function createScreensaver(getTheme: () => ThemeSnapshot): ScreensaverCon
     });
     document.body.appendChild(overlay);
 
-    shotPalettes = buildThemePalettes(getTheme());
-    manualPalette = false;
-    paletteIdx = 0;
+    activePalette = getTheme();
+    paletteIndex = ALL_PALETTES.findIndex((p) => p.label === activePalette.label);
     lastTs = 0;
-    bag = nextShuffledBag(-1);
+    bag = nextShuffledBag();
     currentShot = bag.shift()!;
-    shotElapsed = 0;
+    shotElapsed = isReduced() ? SHOT_DURATION / 2 : 0;
 
     syncBackdrop();
-    drawCurrentShot();
-    applyTransformAndOpacity();
+    applyTransform();
+    drawCurrentShot(true);
     const isTouchOnly =
       window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
     showHint(

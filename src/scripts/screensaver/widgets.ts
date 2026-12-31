@@ -3,18 +3,18 @@ import { BMP_ORANGE } from './bitmaps';
 import { BitFB } from './framebuffer';
 
 /** Use the shot timestamp so the menu and clock agree across a minute boundary. */
-export function drawMenuBar(fb: BitFB, now: Date): void {
-  fb.fillRect(0, 0, fb.w, 19, 0);
-  fb.hline(0, 18, fb.w, 1);
-  fb.blit(BMP_ORANGE, 12, 4);
-  fb.drawText(32, 1, 'File', 1);
-  fb.drawText(66, 1, 'Projects', 1);
-  fb.drawText(128, 1, 'View', 1);
-  fb.drawText(168, 1, 'Special', 1);
+export function drawMenuBar(fb: BitFB, now: Date, y = 0): void {
+  fb.fillRect(0, y, fb.w, 19, 0);
+  fb.hline(0, y + 18, fb.w, 1);
+  fb.blit(BMP_ORANGE, 12, y + 4);
+  fb.drawText(32, y + 1, 'File', 1);
+  fb.drawText(66, y + 1, 'Projects', 1);
+  fb.drawText(128, y + 1, 'View', 1);
+  fb.drawText(166, y + 1, 'Special', 1);
   const hh = now.getHours() % 12 || 12;
   const mm = String(now.getMinutes()).padStart(2, '0');
   const clockStr = `${hh}:${mm} ${now.getHours() < 12 ? 'AM' : 'PM'}`;
-  fb.drawText(fb.w - fb.textWidth(clockStr) - 12, 1, clockStr, 1);
+  fb.drawText(fb.w - fb.textWidth(clockStr) - 4, y + 1, clockStr, 1);
 }
 
 /** Center the label below its bitmap and invert both when selected. */
@@ -24,6 +24,23 @@ export function drawDesktopIcon(fb: BitFB, bmp: Bitmap, label: string, x: number
   const lx = x + Math.floor(bmp.w / 2) - Math.floor(lw / 2);
   fb.fillRect(lx, y + bmp.h + 2, lw, 13, selected ? 1 : 0);
   fb.drawText(lx + 3, y + bmp.h + 1, label, selected ? 0 : 1);
+}
+
+type Bounds = readonly [x: number, y: number, width: number, height: number];
+
+/** System 7 zoom rectangles. Keep the last two outlines on screen, then
+ * let the caller paint the window once the leading outline arrives. */
+export function drawOpeningFrames(fb: BitFB, elapsed: number, from: Bounds, to: Bounds): boolean {
+  if (elapsed < 0) return false;
+  const steps = 8;
+  const step = Math.floor(elapsed / 0.075);
+  if (step >= steps) return true;
+  for (let i = Math.max(0, step - 1); i <= step; i++) {
+    const t = (i + 1) / steps;
+    const [x, y, w, h] = from.map((v, k) => Math.round(v + (to[k] - v) * t));
+    fb.rect(x, y, w, h, 1);
+  }
+  return false;
 }
 
 /** Paint the frame and optional scrollbar before the caller fills the content area. */
@@ -81,7 +98,7 @@ export function drawWindowFrame(
   }
 }
 
-/** Clip project copy above the action row in smaller overlapping windows. */
+/** Draw the active project window and keep the copy clear of the action row. */
 export function drawInfoWindow(
   fb: BitFB,
   x: number,
@@ -89,26 +106,18 @@ export function drawInfoWindow(
   w: number,
   h: number,
   title: string,
-  active: boolean,
-  icon: Bitmap | null,
-  heading: string,
+  icon: Bitmap,
   lines: string[],
   button?: string,
 ): void {
-  drawWindowFrame(fb, x, y, w, h, title, active, true);
+  drawWindowFrame(fb, x, y, w, h, title, true);
   let cy = y + 27;
   const cx = x + 10;
   const right = x + w - 24;
-  if (icon) {
-    fb.blit(icon, cx, cy);
-    fb.drawText(cx + icon.w + 8, cy + 1, heading, 1);
-    fb.drawText(cx + icon.w + 9, cy + 1, heading, 1);
-    cy += Math.max(icon.h, 16) + 5;
-  } else {
-    fb.drawText(cx, cy, heading, 1);
-    fb.drawText(cx + 1, cy, heading, 1);
-    cy += 18;
-  }
+  fb.blit(icon, cx, cy);
+  fb.drawText(cx + icon.w + 8, cy + 1, title, 1);
+  fb.drawText(cx + icon.w + 9, cy + 1, title, 1);
+  cy += Math.max(icon.h, 16) + 5;
   fb.hline(cx, cy - 2, Math.max(10, right - cx), 1);
   cy += 5;
   for (const line of lines) {
@@ -141,23 +150,32 @@ export function drawClockWidget(fb: BitFB, x: number, y: number, now: Date, acti
   fb.drawText(x + Math.floor((w - fb.textWidth(dateStr)) / 2), y + 52, dateStr, 1);
 }
 
-/** Draw the compact, noninteractive calculator used in the RMP scene. */
-export function drawCalculatorWidget(fb: BitFB, x: number, y: number): void {
-  const w = 112;
+/** Work out the original Macintosh launch year, 62 × 32 = 1984. */
+export function drawCalculatorWidget(fb: BitFB, x: number, y: number, elapsed: number): void {
+  const keysPressed = '62*32=';
+  const displays = ['0', '6', '62', '62', '3', '32', '1984'];
+  const step = (elapsed - 2.6) / 0.76;
+  const index = Math.floor(step);
+  const display = displays[Math.max(0, Math.min(index + 1, keysPressed.length))];
+  const pressed = index >= 0 && index < keysPressed.length && step - index < 0.28 ? keysPressed[index] : undefined;
+  const w = 124;
   const h = 142;
-  drawWindowFrame(fb, x, y, w, h, 'Calculator', false, false);
+  drawWindowFrame(fb, x, y, w, h, 'Calculator', true, false);
   fb.rect(x + 8, y + 26, w - 16, 18, 1);
-  fb.drawText(x + w - 42, y + 27, '1984', 1);
+  fb.drawText(x + w - 14 - fb.textWidth(display), y + 27, display, 1);
   const keys = ['C', '=', '/', '*', '7', '8', '9', '-', '4', '5', '6', '+', '1', '2', '3', '.'];
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 4; c++) {
-      const kx = x + 8 + c * 24;
+      const kx = x + 14 + c * 24;
       const ky = y + 50 + r * 21;
-      fb.rect(kx, ky, 21, 18, 1);
-      fb.hline(kx + 1, ky + 18, 21, 1);
-      fb.vline(kx + 21, ky + 1, 18, 1);
       const ch = keys[r * 4 + c];
-      fb.drawText(kx + Math.floor((21 - fb.textWidth(ch)) / 2), ky + 1, ch, 1);
+      if (ch === pressed) fb.fillRect(kx, ky, 22, 19, 1);
+      else {
+        fb.rect(kx, ky, 21, 18, 1);
+        fb.hline(kx + 1, ky + 18, 21, 1);
+        fb.vline(kx + 21, ky + 1, 18, 1);
+      }
+      fb.drawText(kx + Math.floor((21 - fb.textWidth(ch)) / 2), ky + 1, ch, ch === pressed ? 0 : 1);
     }
   }
 }

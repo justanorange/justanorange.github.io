@@ -48,10 +48,14 @@ Every sound is synthesized in real time via Web Audio API with zero audio files 
 
 ### Isometric Macro LCD Screen Saver (`src/scripts/screensaver.ts`)
 - Renders a `280 × 200` 1-bit framebuffer using the real **Chicago 12pt bitmap font** (`src/scripts/chicago-font.ts`, extracted from `Chicago-12.bdf`) into a supersampled macro LCD grid with physical pixel gaps and soft drop shadows on the reflector substrate.
-- **6 shuffled scenes** showcasing live portfolio windows (`Kranz`, `Floven`, `Raylay`, `RMP`, `Web 1.0`, `Display`, `Calculator`, `Clock`, `Hello.`), gliding off-axis at 60 fps on GPU-composited transforms.
+- **12 shuffled scenes** show one action followed by two quiet views of the interface. The browser types `justanorange.` with the final dot appearing during the outgoing wave, the terminal types `kranz up`, and the calculator works out `62 × 32`. Each cycle opens either Floven from Finder or Raylay from the Projects menu. The other window and RMP appear in still scenes. The camera changes direction between every pair of scenes, including across shuffle boundaries.
+- **LCD response** leaves a short afterimage behind moving elements. Static scenes and transition waves bypass it.
+- **Pixel transitions** shrink the dark LCD cells into their centres and expand the next scene in a wave. On inverted displays the light lettering stays part of the reflector. Reduced motion shows a single still frame.
+- **Palette** starts with the desktop colours and stays fixed across scenes until you change it.
 - **Viewport-aware scaling:** adapts to portrait and landscape screens (including 360px mobile) while guaranteeing full rotated-canvas coverage during the entire glide.
 - **Controls:**
-  - Desktop: `Space` or `C` cycles 9 authentic LCD palettes (Paper, Classic LCD, Bondi, Solarized, Game Boy, Midnight, Amber, Forest, CRT Blue); `F` toggles Full Screen (works on any keyboard layout via `e.code`); click or `Esc` exits.
+  - `Space` or `C` advances from the current theme in this order: Classic LCD, Paper, Platinum, Bondi, Solarized, Midnight, Amber, Forest, Game Boy, then back to Classic LCD. With custom desktop colours, the first press selects Classic LCD.
+  - `F` toggles Full Screen on any keyboard layout. Click or press `Esc` to exit.
   - Touch: horizontal swipe cycles palettes, tap returns to the desktop.
 
 ### Built-in Apps & Control Panels

@@ -5,7 +5,6 @@ import { palette } from '../display/palette';
 import { syncDisplayWindow } from '../display/panel';
 import { browserHashForUrl } from '../macweb/urls';
 import { createScreensaver } from '../screensaver';
-import { isDarkHex } from '../ui/colors';
 import { MENUBAR_H } from '../ui/geometry';
 import { closeAllMenus } from '../ui/menus';
 import { playZoomRects } from '../ui/motion';
@@ -37,7 +36,6 @@ const screensaver = createScreensaver(() => {
     label: preset?.label ?? 'Custom',
     bg: palette.desktop,
     ink: palette.ink,
-    isDark: isDarkHex(palette.surface),
   };
 });
 

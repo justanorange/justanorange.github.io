@@ -1,4 +1,4 @@
-import { BMP_CURSOR, BMP_FLOVEN, BMP_HAPPY_MAC, BMP_KRANZ, BMP_RAYLAY, BMP_RMP, BMP_TRASH } from './bitmaps';
+import { BMP_CURSOR, BMP_FLOVEN, BMP_HAPPY_MAC, BMP_PHOTO, BMP_RAYLAY, BMP_RMP, BMP_TRASH } from './bitmaps';
 import { BitFB } from './framebuffer';
 import {
   drawCalculatorWidget,
@@ -6,199 +6,256 @@ import {
   drawDesktopIcon,
   drawInfoWindow,
   drawMenuBar,
+  drawOpeningFrames,
   drawWindowFrame,
 } from './widgets';
 
-// ---- 6 Distinct Macro Views (shuffled, glides always off-axis) ------------
-// Plane is tilted with rotateX(26deg) rotateZ(24deg):
-//   UI X-axis sits at +21.8° on screen, UI Y-axis sits at +116.3°.
-// Every shot glides at 0°, 90°, 180°, -90°, -30°, or +150° — always 22°–68°
-// off both UI axes, never sliding along window borders.
+export const WAVE_SEC = 1.4;
+export const SHOT_DURATION = 7.7 + 2 * WAVE_SEC;
 
-type ShotDef = {
-  fromX: number;
-  fromY: number;
-  toX: number;
-  toY: number;
+// The period appears while the wave is shrinking the first letters.
+const PERIOD_AT = SHOT_DURATION - WAVE_SEC + 0.35 * WAVE_SEC;
+const ADDRESS = 'justanorange.';
+const KEY_TIMES = [3.8, 4.18, 4.54, 4.96, 5.49, 5.83, 6.24, 6.68, 7.06, 7.58, 8.01, 8.57, PERIOD_AT];
+
+type Scene = {
+  id: string;
   scale: number;
-  draw: (fb: BitFB, now: Date) => void;
+  focusX: number;
+  focusY: number;
+  focusAt?: number;
+  animated: boolean;
+  draw: (fb: BitFB, now: Date, elapsed?: number) => void;
 };
 
-export const SHOTS: ShotDef[] = [
-  // 0: Menu Bar + Kranz window (glides horizontally left -> right, 0°)
+/** Move in whole framebuffer pixels, easing into and out of a gesture. */
+function travel(seconds: number, start: number, duration: number, distance: number): number {
+  const t = Math.max(0, Math.min(1, (seconds - start) / duration));
+  return Math.round(distance * t * t * (3 - 2 * t));
+}
+
+export const SHOTS: Scene[] = [
   {
-    fromX: -120,
-    fromY: 0,
-    toX: 120,
-    toY: 0,
+    id: 'raylay',
+    animated: true,
+    scale: 0.86,
+    focusX: 107,
+    focusY: 93,
+    draw(fb, now, t = 9) {
+      fb.clear();
+      drawMenuBar(fb, now, 53);
+      drawWindowFrame(fb, 115, 99, 138, 85, 'Finder', t < 6.2);
+      const x = 145 - travel(t, 1.9, 1, 47) + travel(t, 3.4, 1.3, 39);
+      const y = 110 - travel(t, 1.9, 1, 48) + travel(t, 3.4, 1.3, 37);
+      if (t >= 3.1 && t < 5.6) {
+        fb.fillRect(60, 53, 62, 18, 1);
+        fb.drawText(66, 54, 'Projects', 0);
+        fb.fillRect(62, 73, 146, 78, 1);
+        fb.fillRect(60, 71, 146, 78, 0);
+        fb.rect(60, 71, 146, 78, 1);
+        const names = ['Floven', 'Raylay', 'RMP'];
+        for (let i = 0; i < names.length; i++) {
+          const row = 72 + i * 18;
+          const selected = y >= row && y < row + 18;
+          if (selected) fb.fillRect(61, row, 144, 18, 1);
+          fb.drawText(78, row + 1, names[i], selected ? 0 : 1);
+        }
+        fb.hline(61, 128, 144, 1);
+        fb.drawText(78, 130, 'Browse Live Sites', 1);
+      }
+      const bounds = [49, 75, 161, 121] as const;
+      if (drawOpeningFrames(fb, t - 5.6, [61, 90, 144, 18], bounds)) {
+        drawInfoWindow(fb, ...bounds, 'Raylay', BMP_RAYLAY,
+          ['Rooms, WebRTC &', 'P2P in TypeScript.'], 'Open');
+      }
+      // Once the window settles, head down to the Open button.
+      fb.blit(BMP_CURSOR, x + travel(t, 6.8, 1.15, 36), y + travel(t, 6.65, 1.35, 82));
+    },
+  },
+  {
+    id: 'floven',
+    animated: true,
+    scale: 0.86,
+    focusX: 130,
+    focusY: 108,
+    draw(fb, now, t = 9) {
+      fb.clear();
+      drawMenuBar(fb, now);
+      drawWindowFrame(fb, 68, 57, 207, 99, 'Projects', t < 4.7);
+      fb.hline(68, 89, 192, 1);
+      fb.hline(68, 91, 192, 1);
+      fb.drawText(102, 75, '3 items   Open Source');
+      drawDesktopIcon(fb, BMP_FLOVEN, 'Floven', 107, 105, t >= 3.6);
+      drawDesktopIcon(fb, BMP_RAYLAY, 'Raylay', 159, 105);
+      drawDesktopIcon(fb, BMP_RMP, 'RMP', 211, 105);
+      const bounds = [85, 70, 170, 127] as const;
+      if (drawOpeningFrames(fb, t - 4.1, [107, 105, 16, 13], bounds)) {
+        drawInfoWindow(fb, ...bounds, 'Floven', BMP_FLOVEN,
+          ['One contract from', 'track() to TTL.', 'ClickHouse SDK.']);
+      }
+      // Arc clear of the heading and continue to the scroll thumb.
+      const x = 168 - travel(t, 2.2, 1.2, 55) + travel(t, 5.2, 1.65, 134);
+      const y = 95 + travel(t, 2.2, 1.2, 18) - travel(t, 5.1, 0.8, 25) + travel(t, 6, 0.9, 29);
+      fb.blit(BMP_CURSOR, x, y);
+    },
+  },
+  {
+    id: 'kranz',
+    animated: true,
+    scale: 0.87,
+    focusX: 119,
+    focusY: 100,
+    draw(fb, now, t = 7) {
+      fb.clear();
+      drawMenuBar(fb, now);
+      drawWindowFrame(fb, 64, 51, 164, 101, 'Terminal', true);
+      const command = 'kranz up';
+      const count = Math.max(0, Math.floor((t - 2) * 3));
+      const line = '$ ' + command.slice(0, count);
+      fb.drawText(80, 84, line);
+      if (t >= 5.2) {
+        fb.drawText(80 + fb.textWidth('$ '), 105, t < 6.1 ? 'Starting...' : 'Running');
+      } else if (Math.floor(t * 2) % 2 === 0 || (count > 0 && count < command.length)) {
+        fb.fillRect(81 + fb.textWidth(line), 87, 6, 11, 1);
+      }
+      fb.blit(BMP_CURSOR, 181, 114);
+    },
+  },
+  {
+    id: 'calculator',
+    animated: true,
+    scale: 0.7,
+    focusX: 140,
+    focusY: 100,
+    draw(fb, now, t = 8) {
+      fb.clear();
+      drawMenuBar(fb, now);
+      drawCalculatorWidget(fb, 70, 23, t);
+      fb.blit(BMP_CURSOR, 199, 118);
+    },
+  },
+  {
+    id: 'rmp',
+    animated: false,
+    scale: 0.91,
+    focusX: 115,
+    focusY: 96,
+    draw(fb, now) {
+      fb.clear();
+      drawMenuBar(fb, now);
+      drawInfoWindow(fb, 61, 48, 174, 138, 'RMP', BMP_RMP,
+        ['Reverse Meat Proxy', 'Agent Skill for', 'Claude & Codex.'], 'Open');
+      fb.blit(BMP_CURSOR, 164, 81);
+    },
+  },
+  {
+    id: 'hello',
+    animated: false,
     scale: 1.18,
+    focusX: 137,
+    focusY: 100,
     draw(fb, now) {
-      fb.clear(0);
+      fb.clear();
       drawMenuBar(fb, now);
-      drawDesktopIcon(fb, BMP_KRANZ, 'Kranz', 224, 34, true);
-      drawDesktopIcon(fb, BMP_TRASH, 'Trash', 226, 138);
-      drawInfoWindow(
-        fb,
-        24,
-        34,
-        186,
-        134,
-        'Kranz',
-        true,
-        BMP_KRANZ,
-        'Kranz',
-        ['Local, Docker & SSH', 'stacks from terminal.', 'TUI, CLI, and MCP.'],
-        'Open',
-      );
-      fb.blit(BMP_CURSOR, 152, 46);
+      fb.fillRect(81, 78, 122, 48, 1);
+      fb.rect(79, 76, 122, 48, 1);
+      fb.fillRect(80, 77, 120, 46, 0);
+      fb.rect(82, 79, 116, 42, 1);
+      fb.blit(BMP_HAPPY_MAC, 103, 92);
+      fb.drawText(132, 93, 'Hello.');
+      fb.blit(BMP_CURSOR, 176, 107);
     },
   },
-  // 1: Floven + Raylay overlapping windows (glides vertically top -> bottom, +90°)
   {
-    fromX: 0,
-    fromY: -78,
-    toX: 0,
-    toY: 78,
-    scale: 0.88,
+    id: 'clock',
+    animated: false,
+    scale: 1.06,
+    focusX: 140,
+    focusY: 103,
     draw(fb, now) {
-      fb.clear(0);
+      fb.clear();
       drawMenuBar(fb, now);
-      drawInfoWindow(
-        fb,
-        20,
-        28,
-        168,
-        112,
-        'Floven',
-        false,
-        BMP_FLOVEN,
-        'Floven',
-        ['One contract from', 'track() to TTL.', 'ClickHouse SDK.'],
-      );
-      drawInfoWindow(
-        fb,
-        88,
-        74,
-        174,
-        116,
-        'Raylay',
-        true,
-        BMP_RAYLAY,
-        'Raylay',
-        ['Rooms, WebRTC &', 'P2P in TypeScript.', 'QR pairing.'],
-        'Open',
-      );
-      fb.blit(BMP_CURSOR, 212, 86);
+      drawClockWidget(fb, 66, 58, now, true);
+      fb.blit(BMP_CURSOR, 183, 76);
     },
   },
-  // 2: Calculator + RMP (glides obliquely up-right, -30°)
   {
-    fromX: -102,
-    fromY: 59,
-    toX: 102,
-    toY: -59,
-    scale: 1.08,
+    id: 'trash',
+    animated: false,
+    scale: 0.84,
+    focusX: 162,
+    focusY: 106,
     draw(fb, now) {
-      fb.clear(0);
+      fb.clear();
       drawMenuBar(fb, now);
-      drawCalculatorWidget(fb, 18, 34);
-      drawInfoWindow(
-        fb,
-        112,
-        42,
-        156,
-        134,
-        'RMP',
-        true,
-        BMP_RMP,
-        'RMP',
-        ['Reverse Meat Proxy', 'Agent Skill for', 'Claude & Codex.'],
-        'Open',
-      );
-      fb.blit(BMP_CURSOR, 198, 54);
+      drawWindowFrame(fb, 35, 34, 132, 108, 'Finder', true);
+      fb.drawText(75, 53, '1 item');
+      fb.hline(35, 69, 117, 1);
+      fb.hline(35, 71, 117, 1);
+      drawDesktopIcon(fb, BMP_PHOTO, 'photo.jpg', 110, 87);
+      drawDesktopIcon(fb, BMP_TRASH, 'Trash', 182, 103);
+      fb.blit(BMP_CURSOR, 173, 84);
     },
   },
-  // 3: Hello. + Projects Finder window (glides obliquely down-left, +150°)
   {
-    fromX: 90,
-    fromY: -52,
-    toX: -90,
-    toY: 52,
-    scale: 0.76,
+    id: 'file',
+    animated: false,
+    scale: 0.91,
+    focusX: 103,
+    focusY: 94,
     draw(fb, now) {
-      fb.clear(0);
-      drawMenuBar(fb, now);
-      const wx = 22;
-      const wy = 28;
-      const ww = 136;
-      const wh = 48;
-      fb.fillRect(wx + 2, wy + 2, ww, wh, 1);
-      fb.fillRect(wx, wy, ww, wh, 0);
-      fb.rect(wx, wy, ww, wh, 1);
-      fb.rect(wx + 3, wy + 3, ww - 6, wh - 6, 1);
-      fb.blit(BMP_HAPPY_MAC, wx + 14, wy + 16);
-      fb.drawText(wx + 40, wy + 17, 'Hello.', 1);
-
-      const fx = 34;
-      const fy = 86;
-      const fw = 228;
-      const fh = 96;
-      drawWindowFrame(fb, fx, fy, fw, fh, 'Projects', true, true);
-      fb.hline(fx, fy + 31, fw - 15, 1);
-      fb.hline(fx, fy + 33, fw - 15, 1);
-      const meta = '4 items   Open Source';
-      fb.drawText(fx + Math.floor((fw - 15 - fb.textWidth(meta)) / 2), fy + 18, meta, 1);
-
-      drawDesktopIcon(fb, BMP_KRANZ, 'Kranz', fx + 14, fy + 44, true);
-      drawDesktopIcon(fb, BMP_FLOVEN, 'Floven', fx + 64, fy + 44);
-      drawDesktopIcon(fb, BMP_RAYLAY, 'Raylay', fx + 116, fy + 44);
-      drawDesktopIcon(fb, BMP_RMP, 'RMP', fx + 166, fy + 44);
-      fb.blit(BMP_CURSOR, fx + 24, fy + 56);
+      fb.clear();
+      drawMenuBar(fb, now, 43);
+      drawWindowFrame(fb, 102, 89, 148, 91, 'Finder', true);
+      fb.fillRect(27, 43, 33, 18, 1);
+      fb.drawText(32, 44, 'File', 0);
+      fb.fillRect(29, 63, 165, 82, 1);
+      fb.fillRect(27, 61, 165, 82, 0);
+      fb.rect(27, 61, 165, 82, 1);
+      fb.drawText(45, 63, 'Open');
+      fb.drawText(141, 63, 'Return');
+      fb.drawText(45, 82, 'Preview in Web');
+      fb.hline(28, 101, 163, 1);
+      fb.fillRect(28, 104, 163, 18, 1);
+      fb.drawText(45, 105, 'Close Window', 0);
+      fb.drawText(160, 105, 'Esc', 0);
+      fb.drawText(45, 124, 'Close All');
+      fb.blit(BMP_CURSOR, 140, 111);
     },
   },
-  // 4: Web Browser (glides horizontally right -> left, 180°)
   {
-    fromX: 115,
-    fromY: 0,
-    toX: -115,
-    toY: 0,
-    scale: 0.98,
-    draw(fb, now) {
-      fb.clear(0);
+    id: 'web',
+    animated: true,
+    scale: 0.8,
+    focusX: 126.5,
+    focusY: 99,
+    focusAt: PERIOD_AT,
+    draw(fb, now, t) {
+      fb.clear();
       drawMenuBar(fb, now);
-      const bx = 22;
-      const by = 30;
-      const bw = 236;
-      const bh = 152;
-      drawWindowFrame(fb, bx, by, bw, bh, 'Web 1.0', true, true);
-      fb.hline(bx, by + 37, bw - 15, 1);
-      fb.drawText(bx + 8, by + 20, 'URL:', 1);
-      fb.rect(bx + 38, by + 21, 174, 13, 1);
-      fb.drawText(bx + 42, by + 20, 'kranz-org.github.io', 1);
-      fb.blit(BMP_KRANZ, bx + 14, by + 48);
-      fb.drawText(bx + 38, by + 49, 'Kranz', 1);
-      fb.drawText(bx + 39, by + 49, 'Kranz', 1);
-      fb.hline(bx + 14, by + 68, 188, 1);
-      fb.drawText(bx + 14, by + 76, 'Local, Docker & SSH', 1);
-      fb.drawText(bx + 14, by + 92, 'dev stack + MCP.', 1);
-      fb.rect(bx + 14, by + 112, 188, 24, 1);
-      fb.drawText(bx + 22, by + 116, '$ kranz up', 1);
-      fb.blit(BMP_CURSOR, bx + 140, by + 122);
+      drawWindowFrame(fb, 32, 66, 216, 125, 'Web 1.0', true);
+      fb.drawText(41, 91, 'URL:');
+      fb.rect(74, 90, 149, 20, 1);
+      const count = t === undefined ? ADDRESS.length : KEY_TIMES.findIndex((at) => t < at);
+      const text = count < 0 ? ADDRESS : ADDRESS.slice(0, count);
+      fb.drawText(80, 92, text);
+      if (t !== undefined && (count !== 0 || Math.floor(t * 2) % 2 === 0)) {
+        fb.vline(81 + fb.textWidth(text), 93, 13, 1);
+      }
+      fb.hline(32, 113, 201, 1);
     },
   },
-  // 5: Display Control Panel + Clock (glides vertically bottom -> top, -90°)
   {
-    fromX: 0,
-    fromY: 88,
-    toX: 0,
-    toY: -88,
-    scale: 1.28,
+    id: 'display',
+    animated: false,
+    scale: 1.02,
+    focusX: 144,
+    focusY: 102,
     draw(fb, now) {
-      fb.clear(0);
+      fb.clear();
       drawMenuBar(fb, now);
-      drawClockWidget(fb, 118, 26, now, false);
-      const dx = 22;
-      const dy = 66;
+      const dx = 52;
+      const dy = 40;
       const dw = 176;
       const dh = 118;
       drawWindowFrame(fb, dx, dy, dw, dh, 'Display', true, false);
@@ -216,20 +273,88 @@ export const SHOTS: ShotDef[] = [
       }
       fb.rect(dx + 110, dy + 94, 52, 16, 1);
       fb.drawText(dx + 120, dy + 94, 'Done', 1);
-      fb.blit(BMP_CURSOR, dx + 44, dy + 52);
+      fb.blit(BMP_CURSOR, dx + 71, dy + 55);
+    },
+  },
+  {
+    id: 'sound',
+    animated: false,
+    scale: 0.96,
+    focusX: 136,
+    focusY: 102,
+    draw(fb, now) {
+      fb.clear();
+      drawMenuBar(fb, now);
+      drawWindowFrame(fb, 16, 26, 248, 164, 'Sound', true, false);
+      fb.drawText(28, 51, 'Volume');
+      fb.rect(43, 71, 5, 107, 1);
+      for (let i = 0; i < 8; i++) {
+        fb.hline(51, 75 + i * 14, 5, 1);
+        fb.drawText(60, 67 + i * 14, String(7 - i));
+      }
+      fb.rect(94, 58, 12, 12, 1);
+      for (let i = 0; i < 10; i++) {
+        fb.set(95 + i, 59 + i, 1);
+        fb.set(95 + i, 68 - i, 1);
+      }
+      fb.drawText(113, 56, 'Keyboard sounds');
+      fb.drawText(94, 83, 'Mouse clicks');
+      fb.rect(100, 106, 140, 5, 1);
+      const labels = ['Off', 'Soft', 'Medium', 'Loud'];
+      for (let i = 0; i < labels.length; i++) {
+        const x = 104 + i * 44;
+        fb.vline(x, 114, 5, 1);
+        fb.drawText(x - Math.floor(fb.textWidth(labels[i]) / 2), 121, labels[i]);
+      }
+      for (const [x, y] of [[45, 103], [192, 108]]) {
+        fb.fillRect(x - 12, y - 6, 25, 13, 0);
+        fb.rect(x - 12, y - 6, 25, 13, 1);
+        fb.hline(x - 7, y - 2, 15, 1);
+        fb.hline(x - 7, y + 2, 15, 1);
+      }
+      fb.rect(174, 153, 70, 22, 1);
+      fb.rect(176, 155, 66, 18, 1);
+      fb.drawText(200, 156, 'OK');
+      fb.blit(BMP_CURSOR, 151, 142);
     },
   },
 ];
 
-/** Shuffle scene indices without repeating the preceding bag’s final scene at the boundary. */
-export function nextShuffledBag(lastShot: number): number[] {
-  const bag = SHOTS.map((_, i) => i);
-  for (let i = bag.length - 1; i > 0; i--) {
+// Six screen-space half-glides, each off both axes of the tilted UI.
+const DIRECTIONS = [[110, 0], [-110, 0], [0, 78], [0, -78], [102, -59], [-102, 59]] as const;
+export type Shot = { scene: Scene; direction: typeof DIRECTIONS[number] };
+
+function shuffle<T>(items: T[]): T[] {
+  for (let i = items.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [bag[i], bag[j]] = [bag[j], bag[i]];
+    [items[i], items[j]] = [items[j], items[i]];
   }
-  if (bag.length > 1 && bag[0] === lastShot) {
-    [bag[0], bag[1]] = [bag[1], bag[0]];
-  }
-  return bag;
+  return items;
+}
+
+/** Each action is followed by two stills. Open one project and show the other already open. */
+export function nextShuffledBag(last?: Shot): Shot[] {
+  const windows = SHOTS.filter((s) => s.id === 'raylay' || s.id === 'floven');
+  const quietWindow = windows[Math.floor(Math.random() * windows.length)];
+  const actions = shuffle(SHOTS.filter((s) => s.animated && s !== quietWindow));
+  const projects = shuffle([SHOTS.find((s) => s.id === 'rmp')!, { ...quietWindow, animated: false }]);
+  const stills = shuffle(SHOTS.filter((s) => !s.animated && s.id !== 'rmp'));
+  const scenes = actions.flatMap((scene) => [
+    scene,
+    scene.id === 'calculator' || scene.id === 'web' ? projects.pop()! : stills.pop()!,
+    stills.pop()!,
+  ]);
+
+  // Shuffling copies the list but preserves the direction tuples across bags.
+  let previous = last?.direction;
+  const directions: Shot['direction'][] = [];
+  return scenes.map((scene) => {
+    if (!directions.length) {
+      directions.push(...shuffle([...DIRECTIONS]));
+      if (directions[0] === previous) [directions[0], directions[1]] = [directions[1], directions[0]];
+    }
+    const direction = directions.shift()!;
+    previous = direction;
+    return { scene, direction };
+  });
 }

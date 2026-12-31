@@ -1,98 +1,130 @@
-import { BitFB } from './framebuffer';
+import type { BitFB } from './framebuffer';
 import type { SaverPalette } from './palettes';
 import { hexToRgb, luma } from '../ui/colors';
 
-export const LCD_PITCH = 12; // ultra-macro 12px pitch with a 1.2px substrate gap
+export const LCD_PITCH = 12;
+const GAP = 1.2;
+const CELL = LCD_PITCH - GAP;
 
-/** Reuse two layers per saver session. Only dark cells receive gaps and shadows. */
+/** Horizontal extent of the visible area in framebuffer coordinates. */
+export type Wave = { left: number; width: number; progress: number; exiting: boolean };
+
+function waveSize(wave: Wave, x: number): number {
+  const delay = Math.max(0, Math.min(1, (x - wave.left) / wave.width));
+  const t = Math.max(0, Math.min(1, (wave.progress - delay * 0.64) / 0.36));
+  const size = Math.round(255 * t * t * (3 - 2 * t));
+  return wave.exiting ? 255 - size : size;
+}
+
+/** Reuse the cell layer and its response history for one screen saver session. */
 export class FastLcdBlitter {
-  private tiny: HTMLCanvasElement;
-  private tinyCtx: CanvasRenderingContext2D;
-  private cellData: ImageData;
-  private layer: HTMLCanvasElement;
-  private layerCtx: CanvasRenderingContext2D;
-  private gapPattern: CanvasPattern | null = null;
+  private layer: CanvasRenderingContext2D;
+  private sizes: Uint8Array;
+  private opacity: Uint8Array;
+  private waveX: Float32Array;
+  private palette: SaverPalette | null = null;
+  private inverted = false;
 
   constructor(w: number, h: number) {
-    this.tiny = document.createElement('canvas');
-    this.tiny.width = w;
-    this.tiny.height = h;
-    const ctx = this.tiny.getContext('2d');
-    if (!ctx) throw new Error('2d context unavailable');
-    this.tinyCtx = ctx;
-    this.cellData = ctx.createImageData(w, h);
-
-    this.layer = document.createElement('canvas');
-    this.layer.width = w * LCD_PITCH;
-    this.layer.height = h * LCD_PITCH;
-    const lctx = this.layer.getContext('2d');
-    if (!lctx) throw new Error('2d layer context unavailable');
-    this.layerCtx = lctx;
-
-    const tile = document.createElement('canvas');
-    tile.width = LCD_PITCH;
-    tile.height = LCD_PITCH;
-    const tctx = tile.getContext('2d')!;
-    tctx.fillStyle = '#000';
-    tctx.fillRect(0, 0, LCD_PITCH, 1.2);
-    tctx.fillRect(0, 0, 1.2, LCD_PITCH);
-    this.gapPattern = lctx.createPattern(tile, 'repeat');
-  }
-
-  blit(fb: BitFB, targetCtx: CanvasRenderingContext2D, pal: SaverPalette): void {
-    const inkRgb = hexToRgb(pal.ink);
-    const bgRgb = hexToRgb(pal.bg);
-    const isDarkBg = luma(bgRgb) < 128;
-
-    // True physical LCD polarity:
-    // - Light theme: bright smooth reflector (`bg`), dark lit LCD cells (`ink`) where bit === 1.
-    // - Dark theme (inverted LCD): bright smooth reflector (`ink`, no grid!) where bit === 1,
-    //   and dark lit LCD cells (`bg`, with pixel grid + drop shadow) everywhere bit === 0.
-    const substrateColor = isDarkBg ? pal.ink : pal.bg;
-    const cellRgb = isDarkBg ? bgRgb : inkRgb;
-
-    const out = this.cellData.data;
-    const src = fb.data;
-    for (let i = 0; i < src.length; i++) {
-      const isLitDarkCell = isDarkBg ? src[i] === 0 : src[i] === 1;
-      const o = i * 4;
-      if (isLitDarkCell) {
-        out[o] = cellRgb[0];
-        out[o + 1] = cellRgb[1];
-        out[o + 2] = cellRgb[2];
-        out[o + 3] = 255;
-      } else {
-        out[o + 3] = 0;
+    const canvas = document.createElement('canvas');
+    canvas.width = w * LCD_PITCH;
+    canvas.height = h * LCD_PITCH;
+    const layer = canvas.getContext('2d');
+    if (!layer) throw new Error('2d layer context unavailable');
+    this.layer = layer;
+    this.sizes = new Uint8Array(w * h);
+    this.opacity = new Uint8Array(w * h);
+    this.waveX = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      // A bowed front on the tilted LCD plane.
+      const bend = 0.0025 * (y - h / 2) ** 2;
+      for (let x = 0; x < w; x++) {
+        this.waveX[y * w + x] = x + bend;
       }
     }
+  }
 
-    const pxW = fb.w * LCD_PITCH;
-    const pxH = fb.h * LCD_PITCH;
-
-    // 1. Fill smooth unlit reflector substrate (no pixel grid)
-    targetCtx.fillStyle = substrateColor;
-    targetCtx.fillRect(0, 0, pxW, pxH);
-
-    // 2. Build crisp dark LCD cells with 1.2px transparent gaps
-    this.tinyCtx.putImageData(this.cellData, 0, 0);
-    this.layerCtx.globalCompositeOperation = 'source-over';
-    this.layerCtx.clearRect(0, 0, pxW, pxH);
-    this.layerCtx.imageSmoothingEnabled = false;
-    this.layerCtx.drawImage(this.tiny, 0, 0, fb.w, fb.h, 0, 0, pxW, pxH);
-    if (this.gapPattern) {
-      this.layerCtx.globalCompositeOperation = 'destination-out';
-      this.layerCtx.fillStyle = this.gapPattern;
-      this.layerCtx.fillRect(0, 0, pxW, pxH);
+  blit(fb: BitFB, target: CanvasRenderingContext2D, pal: SaverPalette, wave?: Wave, dt = 0): void {
+    const { w, h, data } = fb;
+    const layer = this.layer;
+    const repaint = pal !== this.palette;
+    if (repaint) {
+      this.palette = pal;
+      // Custom colours can both fall on the same side of mid-grey.
+      this.inverted = luma(hexToRgb(pal.bg)) < luma(hexToRgb(pal.ink));
+      layer.fillStyle = this.inverted ? pal.bg : pal.ink;
     }
+    const inverted = this.inverted;
 
-    // 3. Draw dark LCD cells floating above the reflector, casting a soft shadow
-    //    down-right (+4.8, +3.6 in canvas => +2.9, +4.7 on screen after rotateZ(24deg))
-    targetCtx.save();
-    targetCtx.shadowColor = isDarkBg ? 'rgba(0, 0, 0, 0.48)' : 'rgba(0, 0, 0, 0.34)';
-    targetCtx.shadowBlur = 7;
-    targetCtx.shadowOffsetX = 4.8;
-    targetCtx.shadowOffsetY = 3.6;
-    targetCtx.drawImage(this.layer, 0, 0);
-    targetCtx.restore();
+    // Bound the redraw to cells that actually changed. Most frames only move
+    // the stage in CSS, and a blinking caret should never blur the whole LCD.
+    let left = w, top = h, right = 0, bottom = 0;
+    // Only the physical dark cells move. On an inverted LCD those are
+    // the zero bits, while the bright lettering is bare reflector.
+    const litBit = inverted ? 0 : 1;
+    // LCD response affects darkness only. A wave, palette switch or still
+    // frame sets the cells directly so no afterimage crosses a transition.
+    const soften = dt > 0 && !wave && !repaint;
+    const rise = soften ? Math.exp(-dt / 0.012) : 0;
+    const decay = soften ? Math.exp(-dt / 0.045) : 0;
+    for (let i = 0; i < data.length; i++) {
+      const lit = data[i] === litBit;
+      const previous = this.opacity[i];
+      const opacity = lit ? 255 - Math.floor((255 - previous) * rise) : Math.floor(previous * decay);
+      const size = !opacity ? 0 : wave ? waveSize(wave, this.waveX[i]) : 255;
+      if (!repaint && size === this.sizes[i] && opacity === previous) continue;
+      this.opacity[i] = opacity;
+      this.sizes[i] = size;
+      const x = i % w;
+      const y = Math.floor(i / w);
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x + 1);
+      bottom = Math.max(bottom, y + 1);
+    }
+    if (right <= left) return;
+
+    const x0 = left * LCD_PITCH, y0 = top * LCD_PITCH;
+    const width = (right - left) * LCD_PITCH, height = (bottom - top) * LCD_PITCH;
+    layer.clearRect(x0, y0, width, height);
+    let alpha = 255;
+    for (let y = top; y < bottom; y++) {
+      for (let x = left; x < right; x++) {
+        const i = y * w + x;
+        const size = this.sizes[i];
+        if (!size) continue;
+        if (alpha !== this.opacity[i]) {
+          alpha = this.opacity[i];
+          layer.globalAlpha = alpha / 255;
+        }
+        const edge = CELL * size / 255;
+        const inset = (LCD_PITCH + GAP - edge) / 2;
+        layer.fillRect(x * LCD_PITCH + inset, y * LCD_PITCH + inset, edge, edge);
+      }
+    }
+    layer.globalAlpha = 1;
+
+    // Include both the changed shadows and their unchanged neighbours.
+    const pad = 24;
+    target.save();
+    target.beginPath();
+    target.rect(x0 - pad, y0 - pad, width + 2 * pad, height + 2 * pad);
+    target.clip();
+    target.fillStyle = inverted ? pal.ink : pal.bg;
+    target.fillRect(0, 0, layer.canvas.width, layer.canvas.height);
+    target.shadowColor = inverted ? 'rgba(0, 0, 0, 0.48)' : 'rgba(0, 0, 0, 0.34)';
+    target.shadowBlur = 7;
+    target.shadowOffsetX = 4.8;
+    target.shadowOffsetY = 3.6;
+    const sx = Math.max(0, x0 - 2 * pad);
+    const sy = Math.max(0, y0 - 2 * pad);
+    const sx1 = Math.min(layer.canvas.width, x0 + width + 2 * pad);
+    const sy1 = Math.min(layer.canvas.height, y0 + height + 2 * pad);
+    const sw = sx1 - sx;
+    const sh = sy1 - sy;
+    if (sw > 0 && sh > 0) {
+      target.drawImage(layer.canvas, sx, sy, sw, sh, sx, sy, sw, sh);
+    }
+    target.restore();
   }
 }
