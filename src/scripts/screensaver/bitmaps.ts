@@ -96,18 +96,18 @@ export const BMP_RMP = parseBmp([
   '##################',
 ]);
 
-// The document and four-ribbed can follow the desktop icons in data/icons.ts.
-export const BMP_PHOTO = parseBmp([
+// The document and four-ribbed can follow the Trash icons in apps/trash.ts and data/icons.ts.
+export const BMP_DOC = parseBmp([
   '#########    ',
   '#.......##   ',
   '#.......#.#  ',
   '#.......#### ',
   '#..........##',
+  '#.#######..##',
+  '#..........##',
+  '#.#####....##',
+  '#..........##',
   '#.########.##',
-  '#.#.#....#.##',
-  '#.#......#.##',
-  '#.#..#...#.##',
-  '#.#.###.##.##',
   '#.########.##',
   '#..........##',
   '#############',

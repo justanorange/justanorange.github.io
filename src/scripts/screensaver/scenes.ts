@@ -1,4 +1,4 @@
-import { BMP_CURSOR, BMP_FLOVEN, BMP_HAPPY_MAC, BMP_KRANZ, BMP_PHOTO, BMP_RAYLAY, BMP_RMP, BMP_TRASH } from './bitmaps';
+import { BMP_CURSOR, BMP_DOC, BMP_FLOVEN, BMP_HAPPY_MAC, BMP_KRANZ, BMP_RAYLAY, BMP_RMP, BMP_TRASH } from './bitmaps';
 import { BitFB } from './framebuffer';
 import {
   drawCalculatorWidget,
@@ -190,13 +190,13 @@ export const SHOTS: Scene[] = [
     draw(fb, now) {
       fb.clear();
       drawMenuBar(fb, now);
-      drawWindowFrame(fb, 35, 34, 132, 108, 'Finder', true);
-      fb.drawText(75, 53, '1 item');
-      fb.hline(35, 69, 117, 1);
-      fb.hline(35, 71, 117, 1);
-      drawDesktopIcon(fb, BMP_PHOTO, 'photo.jpg', 110, 87);
-      drawDesktopIcon(fb, BMP_TRASH, 'Trash', 182, 103);
-      fb.blit(BMP_CURSOR, 173, 84);
+      drawWindowFrame(fb, 32, 36, 138, 106, 'Trash', true, false);
+      fb.drawText(32 + Math.floor((138 - fb.textWidth('1 item')) / 2), 55, '1 item');
+      fb.hline(32, 71, 138, 1);
+      fb.hline(32, 73, 138, 1);
+      drawDesktopIcon(fb, BMP_DOC, 'todo-app.zip', 94, 89);
+      drawDesktopIcon(fb, BMP_TRASH, 'Trash', 186, 103);
+      fb.blit(BMP_CURSOR, 176, 84);
     },
   },
   {
