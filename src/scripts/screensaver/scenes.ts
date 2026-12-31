@@ -1,4 +1,4 @@
-import { BMP_CURSOR, BMP_FLOVEN, BMP_HAPPY_MAC, BMP_PHOTO, BMP_RAYLAY, BMP_RMP, BMP_TRASH } from './bitmaps';
+import { BMP_CURSOR, BMP_FLOVEN, BMP_HAPPY_MAC, BMP_KRANZ, BMP_PHOTO, BMP_RAYLAY, BMP_RMP, BMP_TRASH } from './bitmaps';
 import { BitFB } from './framebuffer';
 import {
   drawCalculatorWidget,
@@ -46,30 +46,30 @@ export const SHOTS: Scene[] = [
       drawMenuBar(fb, now, 53);
       drawWindowFrame(fb, 115, 99, 138, 85, 'Finder', t < 6.2);
       const x = 145 - travel(t, 1.9, 1, 47) + travel(t, 3.4, 1.3, 39);
-      const y = 110 - travel(t, 1.9, 1, 48) + travel(t, 3.4, 1.3, 37);
+      const y = 110 - travel(t, 1.9, 1, 48) + travel(t, 3.4, 1.3, 55);
       if (t >= 3.1 && t < 5.6) {
         fb.fillRect(60, 53, 62, 18, 1);
         fb.drawText(66, 54, 'Projects', 0);
-        fb.fillRect(62, 73, 146, 78, 1);
-        fb.fillRect(60, 71, 146, 78, 0);
-        fb.rect(60, 71, 146, 78, 1);
-        const names = ['Floven', 'Raylay', 'RMP'];
+        fb.fillRect(62, 73, 146, 96, 1);
+        fb.fillRect(60, 71, 146, 96, 0);
+        fb.rect(60, 71, 146, 96, 1);
+        const names = ['Kranz', 'Floven', 'Raylay', 'RMP'];
         for (let i = 0; i < names.length; i++) {
           const row = 72 + i * 18;
           const selected = y >= row && y < row + 18;
           if (selected) fb.fillRect(61, row, 144, 18, 1);
           fb.drawText(78, row + 1, names[i], selected ? 0 : 1);
         }
-        fb.hline(61, 128, 144, 1);
-        fb.drawText(78, 130, 'Browse Live Sites', 1);
+        fb.hline(61, 146, 144, 1);
+        fb.drawText(78, 148, 'Browse Live Sites', 1);
       }
       const bounds = [49, 75, 161, 121] as const;
-      if (drawOpeningFrames(fb, t - 5.6, [61, 90, 144, 18], bounds)) {
+      if (drawOpeningFrames(fb, t - 5.6, [61, 108, 144, 18], bounds)) {
         drawInfoWindow(fb, ...bounds, 'Raylay', BMP_RAYLAY,
           ['Rooms, WebRTC &', 'P2P in TypeScript.'], 'Open');
       }
       // Once the window settles, head down to the Open button.
-      fb.blit(BMP_CURSOR, x + travel(t, 6.8, 1.15, 36), y + travel(t, 6.65, 1.35, 82));
+      fb.blit(BMP_CURSOR, x + travel(t, 6.8, 1.15, 36), y + travel(t, 6.65, 1.35, 64));
     },
   },
   {
@@ -81,20 +81,21 @@ export const SHOTS: Scene[] = [
     draw(fb, now, t = 9) {
       fb.clear();
       drawMenuBar(fb, now);
-      drawWindowFrame(fb, 68, 57, 207, 99, 'Projects', t < 4.7);
-      fb.hline(68, 89, 192, 1);
-      fb.hline(68, 91, 192, 1);
-      fb.drawText(102, 75, '3 items   Open Source');
-      drawDesktopIcon(fb, BMP_FLOVEN, 'Floven', 107, 105, t >= 3.6);
-      drawDesktopIcon(fb, BMP_RAYLAY, 'Raylay', 159, 105);
-      drawDesktopIcon(fb, BMP_RMP, 'RMP', 211, 105);
+      drawWindowFrame(fb, 42, 57, 230, 99, 'Projects', t < 4.7);
+      fb.hline(42, 89, 215, 1);
+      fb.hline(42, 91, 215, 1);
+      fb.drawText(88, 75, '4 items   Open Source');
+      drawDesktopIcon(fb, BMP_KRANZ, 'Kranz', 64, 105);
+      drawDesktopIcon(fb, BMP_FLOVEN, 'Floven', 114, 105, t >= 3.6);
+      drawDesktopIcon(fb, BMP_RAYLAY, 'Raylay', 164, 105);
+      drawDesktopIcon(fb, BMP_RMP, 'RMP', 214, 105);
       const bounds = [85, 70, 170, 127] as const;
-      if (drawOpeningFrames(fb, t - 4.1, [107, 105, 16, 13], bounds)) {
+      if (drawOpeningFrames(fb, t - 4.1, [114, 105, 16, 13], bounds)) {
         drawInfoWindow(fb, ...bounds, 'Floven', BMP_FLOVEN,
           ['One contract from', 'track() to TTL.', 'ClickHouse SDK.']);
       }
       // Arc clear of the heading and continue to the scroll thumb.
-      const x = 168 - travel(t, 2.2, 1.2, 55) + travel(t, 5.2, 1.65, 134);
+      const x = 168 - travel(t, 2.2, 1.2, 48) + travel(t, 5.2, 1.65, 127);
       const y = 95 + travel(t, 2.2, 1.2, 18) - travel(t, 5.1, 0.8, 25) + travel(t, 6, 0.9, 29);
       fb.blit(BMP_CURSOR, x, y);
     },
@@ -105,7 +106,7 @@ export const SHOTS: Scene[] = [
     scale: 0.87,
     focusX: 119,
     focusY: 100,
-    draw(fb, now, t = 7) {
+    draw(fb, now, t = 7.6) {
       fb.clear();
       drawMenuBar(fb, now);
       drawWindowFrame(fb, 64, 51, 164, 101, 'Terminal', true);
@@ -114,7 +115,8 @@ export const SHOTS: Scene[] = [
       const line = '$ ' + command.slice(0, count);
       fb.drawText(80, 84, line);
       if (t >= 5.2) {
-        fb.drawText(80 + fb.textWidth('$ '), 105, t < 6.1 ? 'Starting...' : 'Running');
+        const status = t < 6.1 ? 'Starting...' : 'Running' + '.'.repeat(Math.floor((t - 6.1) / 0.45) % 4);
+        fb.drawText(80 + fb.textWidth('$ '), 105, status);
       } else if (Math.floor(t * 2) % 2 === 0 || (count > 0 && count < command.length)) {
         fb.fillRect(81 + fb.textWidth(line), 87, 6, 11, 1);
       }
