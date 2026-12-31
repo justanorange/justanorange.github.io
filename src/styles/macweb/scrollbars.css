@@ -1,3 +1,10 @@
+/* Let vertical scrolling pass through wide blocks to the page. */
+.s7-md-pre,
+.s7-md-table-wrap,
+.s7-reader-cmd code {
+  overscroll-behavior-x: none;
+}
+
 /* System 7 scrollbars for MacWeb pages and GitHub README code/table blocks (visible on Windows) */
 .s7-browser-fallback::-webkit-scrollbar {
   width: 16px;

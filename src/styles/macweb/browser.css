@@ -129,6 +129,7 @@
   border-bottom: 1px solid var(--ink);
   background: color-mix(in srgb, var(--ink) 4%, var(--surface));
   overflow-x: auto;
+  overscroll-behavior-x: none;
   scrollbar-width: none;
 }
 
@@ -247,6 +248,7 @@
   position: absolute;
   inset: 0;
   overflow: auto;
+  overscroll-behavior: none;
   display: flex;
   align-items: flex-start;
   justify-content: center;
