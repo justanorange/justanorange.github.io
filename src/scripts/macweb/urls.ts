@@ -6,10 +6,11 @@ const EMBEDDABLE_HOSTS = new Set(
   BROWSER_BOOKMARKS.filter((b) => b.embeddable).map((b) => new URL(b.url).hostname.toLowerCase()),
 );
 
-/** Treat blank input as Home and supply HTTPS for bare hosts. Validate before navigation. */
+/** Resolve Home aliases and supply HTTPS for bare hosts. Validate before navigation. */
 export function normalizeUrl(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed || trimmed.toLowerCase() === HOME_URL) return HOME_URL;
+  if (/^(?:https?:\/\/)?(?:www\.)?justanorange\.net\/?$/i.test(trimmed)) return HOME_URL;
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
 }
