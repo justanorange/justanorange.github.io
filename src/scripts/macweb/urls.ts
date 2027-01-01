@@ -6,13 +6,20 @@ const EMBEDDABLE_HOSTS = new Set(
   BROWSER_BOOKMARKS.filter((b) => b.embeddable).map((b) => new URL(b.url).hostname.toLowerCase()),
 );
 
-/** Resolve Home aliases and supply HTTPS for bare hosts. Validate before navigation. */
+/** Resolve portfolio links in MacWeb and supply HTTPS for bare hosts. */
 export function normalizeUrl(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed.toLowerCase() === HOME_URL) return HOME_URL;
-  if (/^(?:https?:\/\/)?(?:www\.)?justanorange\.net\/?$/i.test(trimmed)) return HOME_URL;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
+  let address = raw.trim();
+  while (address && address.toLowerCase() !== HOME_URL) {
+    const url = /^https?:\/\//i.test(address) ? address : `https://${address}`;
+    try {
+      const { hostname, hash } = new URL(url);
+      if (hostname !== 'justanorange.net' && hostname !== 'www.justanorange.net') return url;
+      address = parseBrowserHash(hash).url.trim();
+    } catch {
+      return url;
+    }
+  }
+  return HOME_URL;
 }
 
 /** Prefer bookmark slugs and encode other addresses as a single hash parameter. */
