@@ -2,7 +2,7 @@
 
 Personal portfolio built with **Astro**, vanilla **TypeScript**, and **CSS**, inspired by the **1984 Macintosh (System 1)** 1-bit visual aesthetic enhanced with classic **System 6–7.5** desktop ergonomics (~40 kB gzipped client bundle, zero UI frameworks, zero external audio files).
 
-Live at [justanorange.github.io](https://justanorange.github.io).
+Live at [justanorange.net](https://justanorange.net).
 
 ---
 

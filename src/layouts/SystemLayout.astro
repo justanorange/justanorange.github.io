@@ -1,5 +1,8 @@
 ---
 import '../styles/system.css';
+
+const siteUrl = new URL('/', Astro.site);
+const previewImage = new URL('/img/photo.jpg', siteUrl);
 ---
 <!doctype html>
 <html lang="en">
@@ -11,15 +14,15 @@ import '../styles/system.css';
       name="description"
       content="Portfolio of Vladimir Lobas: Product & Design Engineer. Open-source tools: Kranz, Floven, Raylay, and RMP."
     />
-    <link rel="canonical" href="https://justanorange.github.io/" />
+    <link rel="canonical" href={siteUrl.href} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://justanorange.github.io/" />
+    <meta property="og:url" content={siteUrl.href} />
     <meta property="og:title" content="Vladimir Lobas" />
     <meta
       property="og:description"
       content="Product & Design Engineer. Open-source tools: Kranz, Floven, Raylay, and RMP."
     />
-    <meta property="og:image" content="https://justanorange.github.io/img/photo.jpg" />
+    <meta property="og:image" content={previewImage.href} />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/ChicagoFLF.ttf" as="font" type="font/ttf" crossorigin />

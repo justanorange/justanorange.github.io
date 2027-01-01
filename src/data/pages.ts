@@ -33,7 +33,7 @@ export const PAGES: Record<PageContent['id'], PageContent> = {
     title: 'Kranz',
     meta: 'Go, TUI, CLI, MCP',
     heading: 'Kranz',
-    embedUrl: 'https://kranz-org.github.io/kranz/',
+    embedUrl: 'https://kranz.justanorange.net/',
     lead: 'Run your dev stack across local processes, containers, and SSH. Let your coding agent join it. Start local services alongside Docker or Podman Compose, WSL2, and remote SSH workloads in dependency order, inspect topology, health, ports, logs, and resource usage from a TUI or CLI, and let coding agents attach over MCP.',
     sections: [
       {
@@ -47,7 +47,7 @@ export const PAGES: Record<PageContent['id'], PageContent> = {
       },
     ],
     links: [
-      { label: 'kranz-org.github.io/kranz', href: 'https://kranz-org.github.io/kranz/', embeddable: true },
+      { label: 'kranz.justanorange.net', href: 'https://kranz.justanorange.net/', embeddable: true },
       { label: 'github.com/kranz-org/kranz', href: 'https://github.com/kranz-org/kranz' },
     ],
     buttonLabel: 'Close',
@@ -57,7 +57,7 @@ export const PAGES: Record<PageContent['id'], PageContent> = {
     title: 'Floven',
     meta: 'TypeScript, ClickHouse',
     heading: 'Floven',
-    embedUrl: 'https://floven-org.github.io/floven/',
+    embedUrl: 'https://floven.justanorange.net/',
     lead: 'One contract from track() to TTL. Define product events in TypeScript, collect them in your own app, and query your own ClickHouse tables. Runs in your application and ships no dashboard.',
     sections: [
       {
@@ -71,7 +71,7 @@ export const PAGES: Record<PageContent['id'], PageContent> = {
       },
     ],
     links: [
-      { label: 'floven-org.github.io/floven', href: 'https://floven-org.github.io/floven/', embeddable: true },
+      { label: 'floven.justanorange.net', href: 'https://floven.justanorange.net/', embeddable: true },
       { label: 'github.com/floven-org/floven', href: 'https://github.com/floven-org/floven' },
       { label: 'npmjs.com/package/@floven/sdk', href: 'https://www.npmjs.com/package/@floven/sdk' },
     ],
@@ -82,7 +82,7 @@ export const PAGES: Record<PageContent['id'], PageContent> = {
     title: 'Raylay',
     meta: 'TypeScript, Bun, WebRTC',
     heading: 'Raylay',
-    embedUrl: 'https://raylay-io.github.io/raylay/',
+    embedUrl: 'https://raylay.justanorange.net/',
     lead: 'Connect people and devices inside your JavaScript or TypeScript app. Sync shared room state, add WebRTC audio/video calls to an existing backend, or pair two nearby devices without a server.',
     sections: [
       {
@@ -95,7 +95,7 @@ export const PAGES: Record<PageContent['id'], PageContent> = {
       },
     ],
     links: [
-      { label: 'raylay-io.github.io/raylay', href: 'https://raylay-io.github.io/raylay/', embeddable: true },
+      { label: 'raylay.justanorange.net', href: 'https://raylay.justanorange.net/', embeddable: true },
       { label: 'github.com/raylay-io/raylay', href: 'https://github.com/raylay-io/raylay' },
     ],
     buttonLabel: 'Close',

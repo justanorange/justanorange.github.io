@@ -14,7 +14,7 @@ export const BROWSER_BOOKMARKS: BrowserBookmark[] = [
   {
     id: 'kranz',
     label: 'Kranz',
-    url: 'https://kranz-org.github.io/kranz/',
+    url: 'https://kranz.justanorange.net/',
     embeddable: true,
     pageId: 'kranz',
     tagline: 'Run your dev stack across local processes, containers, and SSH. Let your coding agent join it.',
@@ -23,7 +23,7 @@ export const BROWSER_BOOKMARKS: BrowserBookmark[] = [
   {
     id: 'floven',
     label: 'Floven',
-    url: 'https://floven-org.github.io/floven/',
+    url: 'https://floven.justanorange.net/',
     embeddable: true,
     pageId: 'floven',
     tagline: 'One contract from track() to TTL.',
@@ -32,7 +32,7 @@ export const BROWSER_BOOKMARKS: BrowserBookmark[] = [
   {
     id: 'raylay',
     label: 'Raylay',
-    url: 'https://raylay-io.github.io/raylay/',
+    url: 'https://raylay.justanorange.net/',
     embeddable: true,
     pageId: 'raylay',
     tagline: 'Connect people and devices inside your JavaScript or TypeScript app.',
